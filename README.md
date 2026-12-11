@@ -1,17 +1,49 @@
-# inventarios_app
+﻿# Inventario Tecnológico
 
-A new Flutter project.
+Aplicación móvil para la gestión de inventario tecnológico.
 
-## Getting Started
+## Tecnologías
 
-This project is a starting point for a Flutter application.
+- Flutter y Dart.
+- Material Design 3.
+- Git y GitHub.
+- Figma como referencia visual.
 
-A few resources to get you started if this is your first Flutter project:
+## Tarea 01 - Fundamentos y tema
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Ejercicio práctico de widgets.
+- Configuración centralizada del tema.
+- Color semilla #00695C.
+- Tema claro y oscuro.
+- Configuración tipográfica Roboto.
+- Espaciados y radios de esquinas.
+- Pantalla provisional de comprobación.
+- Pruebas automatizadas.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Ejecutar el proyecto
+
+    flutter pub get
+    flutter run
+
+## Verificar el código
+
+    flutter analyze
+    flutter test
+
+## Evidencias
+
+Las capturas se encuentran en docs/evidencias.
+
+## Próximas etapas
+
+Implementación de componentes reutilizables mediante Atomic Design, pantallas de inventario e integración con el backend.
+
+## Verificaciones pendientes
+
+- Renderizado efectivo de Roboto.
+- Confirmación de elevaciones según Figma.
+- Revisión de los requisitos de la tarea y evidencias visuales.
+
+## Metodología
+
+Desarrollo mediante ramas independientes, commits, Pull Requests y revisión entre compañeros antes de fusionar con main.
