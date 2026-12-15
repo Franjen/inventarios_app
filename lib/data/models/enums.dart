@@ -22,3 +22,11 @@ extension TipoMovimientoLabel on TipoMovimiento {
     TipoMovimiento.salida => 'Salida',
   };
 }
+
+/// Etiquetas visibles de los roles de usuario.
+extension RolUsuarioLabel on RolUsuario {
+  String get label => switch (this) {
+    RolUsuario.admin => 'ADMIN',
+    RolUsuario.bodeguero => 'BODEGUERO',
+  };
+}

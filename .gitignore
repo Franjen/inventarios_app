@@ -46,3 +46,19 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Seguridad del proyecto Inventario Tecnológico
+.env
+.env.*
+!.env.example
+
+# Configuración privada de desarrollo
+/config/local/
+*.local.json
+*.secrets.json
+secrets/
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
