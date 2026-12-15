@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_spacing.dart';
-import '../organisms/app_top_bar.dart';
+import '../../core/theme/theme.dart';
+import '../organisms/organisms.dart';
 
 class ListaTemplate extends StatelessWidget {
   const ListaTemplate({

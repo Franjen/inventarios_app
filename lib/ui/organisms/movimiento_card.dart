@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_radii.dart';
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/theme.dart';
+
 import '../../core/utils/formatters.dart';
-import '../../data/models/enums.dart';
-import '../../data/models/movimiento.dart';
+import '../../data/models/models.dart';
 
 class MovimientoCard extends StatelessWidget {
   const MovimientoCard({

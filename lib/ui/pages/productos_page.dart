@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_spacing.dart';
+import '../../core/theme/theme.dart';
 import '../../data/mock/mock_data.dart';
-import '../../data/models/producto.dart';
-import '../../data/models/usuario.dart';
-import '../molecules/app_fab.dart';
-import '../molecules/filter_chips_row.dart';
-import '../molecules/search_field.dart';
-import '../organisms/estado_view.dart';
-import '../organisms/producto_card.dart';
-import '../templates/lista_template.dart';
+import '../../data/models/models.dart';
+
+import '../molecules/molecules.dart';
+
+import '../organisms/organisms.dart';
+
+import '../templates/templates.dart';
 
 /// Listado de productos para ADMIN y BODEGUERO.
 class ProductosPage extends StatefulWidget {

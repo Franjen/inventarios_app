@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/models/enums.dart';
+import '../../data/models/models.dart';
 
 class TipoMovimientoSelector extends StatelessWidget {
   const TipoMovimientoSelector({

@@ -2,7 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/router/app_router.dart';
-import 'core/theme/app_theme.dart';
+import 'core/theme/theme.dart';
 
 /// Aplicación principal del inventario tecnológico.
 class InventariosApp extends StatefulWidget {

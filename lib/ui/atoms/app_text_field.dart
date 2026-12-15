@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_radii.dart';
+import '../../core/theme/theme.dart';
 
 /// Campo de texto reutilizable basado en el diseño de Figma.
 class AppTextField extends StatelessWidget {

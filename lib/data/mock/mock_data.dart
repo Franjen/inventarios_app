@@ -1,8 +1,4 @@
-import '../models/categoria.dart';
-import '../models/enums.dart';
-import '../models/movimiento.dart';
-import '../models/producto.dart';
-import '../models/usuario.dart';
+import '../models/models.dart';
 
 /// Datos temporales para el prototipo del inventario.
 /// Posteriormente serán reemplazados por los repositorios

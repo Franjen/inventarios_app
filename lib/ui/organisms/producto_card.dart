@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_radii.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../data/models/producto.dart';
-import '../atoms/status_badge.dart';
+import '../../core/theme/theme.dart';
+
+import '../../data/models/models.dart';
+import '../atoms/atoms.dart';
 
 class ProductoCard extends StatelessWidget {
   const ProductoCard({

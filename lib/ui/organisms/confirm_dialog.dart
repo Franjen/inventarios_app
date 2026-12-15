@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_radii.dart';
-import '../../core/theme/app_spacing.dart';
-import '../atoms/app_button.dart';
+import '../../core/theme/theme.dart';
+
+import '../atoms/atoms.dart';
 
 class ConfirmDialog extends StatelessWidget {
   const ConfirmDialog({

@@ -1,12 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/models/usuario.dart';
-import '../../ui/pages/galeria_page.dart';
-import '../../ui/pages/login_page.dart';
-import '../../ui/pages/registro_page.dart';
-import '../../ui/pages/productos_page.dart';
-import '../../ui/templates/app_shell.dart';
+import '../../data/mock/mock_data.dart';
+import '../../data/models/models.dart';
+import '../../ui/pages/pages.dart';
+import '../../ui/templates/templates.dart';
 
 /// Configuración de las rutas del inventario tecnológico.
 class AppRouter {
@@ -15,7 +13,11 @@ class AppRouter {
   static GoRouter crear() {
     Usuario? usuarioActual;
 
+    // Navegador principal para pantallas sin barra inferior.
+    final rootNavigatorKey = GlobalKey<NavigatorState>();
+
     return GoRouter(
+      navigatorKey: rootNavigatorKey,
       initialLocation: '/login',
 
       // Protección temporal de las rutas del inventario.
@@ -88,7 +90,9 @@ class AppRouter {
                   routes: [
                     GoRoute(
                       path: 'nuevo',
+                      parentNavigatorKey: rootNavigatorKey,
 
+                      // Solo el administrador puede crear productos.
                       redirect: (context, state) {
                         if (usuarioActual?.esAdmin != true) {
                           return '/productos';
@@ -97,18 +101,138 @@ class AppRouter {
                         return null;
                       },
 
-                      builder: (context, state) => const _PaginaProvisional(
-                        titulo: 'Nuevo producto',
-                        icono: Icons.add_box,
-                      ),
+                      builder: (context, state) {
+                        return ProductoFormPage(
+                          categorias: MockData.categorias,
+                          productos: MockData.productos,
+
+                          onCancelar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/productos');
+                            }
+                          },
+
+                          onGuardar: (producto) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Producto validado correctamente (simulación)',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+
+                    GoRoute(
+                      path: ':id/editar',
+                      parentNavigatorKey: rootNavigatorKey,
+
+                      // Comprueba el rol y la existencia del producto.
+                      redirect: (context, state) {
+                        if (usuarioActual?.esAdmin != true) {
+                          return '/productos';
+                        }
+
+                        final id = state.pathParameters['id'];
+
+                        final existe = MockData.productos.any(
+                          (producto) => producto.id == id,
+                        );
+
+                        return existe ? null : '/productos';
+                      },
+
+                      builder: (context, state) {
+                        final id = state.pathParameters['id']!;
+                        final producto = MockData.productoPorId(id);
+
+                        return ProductoFormPage(
+                          producto: producto,
+                          categorias: MockData.categorias,
+                          productos: MockData.productos,
+
+                          onCancelar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/productos/$id');
+                            }
+                          },
+
+                          onGuardar: (productoEditado) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Cambios validados correctamente (simulación)',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
                     ),
 
                     GoRoute(
                       path: ':id',
-                      builder: (context, state) => const _PaginaProvisional(
-                        titulo: 'Detalle de producto',
-                        icono: Icons.inventory_2,
-                      ),
+                      parentNavigatorKey: rootNavigatorKey,
+
+                      // Evita acceder a productos que no existen.
+                      redirect: (context, state) {
+                        final id = state.pathParameters['id'];
+
+                        final existe = MockData.productos.any(
+                          (producto) => producto.id == id,
+                        );
+
+                        return existe ? null : '/productos';
+                      },
+
+                      builder: (context, state) {
+                        final id = state.pathParameters['id']!;
+                        final producto = MockData.productoPorId(id);
+                        final categoria = MockData.categoriaPorId(
+                          producto.categoriaId,
+                        );
+
+                        return ProductoDetallePage(
+                          producto: producto,
+                          categoria: categoria.nombre,
+                          usuario: usuarioActual!,
+
+                          onRegresar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/productos');
+                            }
+                          },
+
+                          // Acciones temporales hasta implementar los formularios.
+                          onEditar: () {
+                            context.push('/productos/${producto.id}/editar');
+                          },
+
+                          onEliminar: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Eliminación de producto en desarrollo',
+                                ),
+                              ),
+                            );
+                          },
+
+                          onRegistrarMovimiento: () {
+                            context.push(
+                              '/movimientos/nuevo?productoId=${Uri.encodeComponent(producto.id)}',
+                            );
+                          },
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -120,10 +244,122 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: '/categorias',
-                  builder: (context, state) => const _PaginaProvisional(
-                    titulo: 'Categorías',
-                    icono: Icons.category,
-                  ),
+
+                  builder: (context, state) {
+                    return CategoriasPage(
+                      usuario: usuarioActual!,
+
+                      onCrear: () {
+                        context.push('/categorias/nueva');
+                      },
+
+                      onEditar: (categoria) {
+                        context.push('/categorias/${categoria.id}/editar');
+                      },
+
+                      onEliminar: (categoria) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              'Eliminar ${categoria.nombre} (simulación)',
+                            ),
+                          ),
+                        );
+                      },
+
+                      onConsultar: (categoria) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(categoria.nombre)),
+                        );
+                      },
+                    );
+                  },
+
+                  routes: [
+                    // Creación exclusiva para ADMIN.
+                    GoRoute(
+                      path: 'nueva',
+                      parentNavigatorKey: rootNavigatorKey,
+
+                      redirect: (context, state) {
+                        return usuarioActual?.esAdmin == true
+                            ? null
+                            : '/categorias';
+                      },
+
+                      builder: (context, state) {
+                        return CategoriaFormPage(
+                          categorias: MockData.categorias,
+
+                          onCancelar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/categorias');
+                            }
+                          },
+
+                          onGuardar: (categoria) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Categoría validada correctamente (simulación)',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+
+                    // Edición exclusiva para ADMIN.
+                    GoRoute(
+                      path: ':id/editar',
+                      parentNavigatorKey: rootNavigatorKey,
+
+                      redirect: (context, state) {
+                        if (usuarioActual?.esAdmin != true) {
+                          return '/categorias';
+                        }
+
+                        final id = state.pathParameters['id'];
+
+                        final existe = MockData.categorias.any(
+                          (categoria) => categoria.id == id,
+                        );
+
+                        return existe ? null : '/categorias';
+                      },
+
+                      builder: (context, state) {
+                        final id = state.pathParameters['id']!;
+                        final categoria = MockData.categoriaPorId(id);
+
+                        return CategoriaFormPage(
+                          categoria: categoria,
+                          categorias: MockData.categorias,
+
+                          onCancelar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/categorias');
+                            }
+                          },
+
+                          onGuardar: (categoriaEditada) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Cambios validados correctamente (simulación)',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -133,10 +369,48 @@ class AppRouter {
               routes: [
                 GoRoute(
                   path: '/movimientos',
-                  builder: (context, state) => const _PaginaProvisional(
-                    titulo: 'Movimientos',
-                    icono: Icons.swap_vert,
-                  ),
+
+                  builder: (context, state) {
+                    return MovimientosPage(
+                      onCrear: () {
+                        context.push('/movimientos/nuevo');
+                      },
+                    );
+                  },
+
+                  routes: [
+                    GoRoute(
+                      path: 'nuevo',
+                      parentNavigatorKey: rootNavigatorKey,
+
+                      builder: (context, state) {
+                        return MovimientoFormPage(
+                          productos: MockData.productos,
+
+                          productoInicialId:
+                              state.uri.queryParameters['productoId'],
+
+                          onCancelar: () {
+                            if (context.canPop()) {
+                              context.pop();
+                            } else {
+                              context.go('/movimientos');
+                            }
+                          },
+
+                          onRegistrar: (producto, tipo, cantidad, motivo) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Movimiento validado correctamente (simulación)',
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -147,29 +421,15 @@ class AppRouter {
                 GoRoute(
                   path: '/perfil',
                   builder: (context, state) {
-                    return Scaffold(
-                      appBar: AppBar(title: const Text('Perfil')),
-                      body: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.person, size: 64),
-                            const SizedBox(height: 16),
-                            Text(usuarioActual?.nombre ?? ''),
-                            Text(usuarioActual?.email ?? ''),
-                            Text(usuarioActual?.rol.name.toUpperCase() ?? ''),
-                            const SizedBox(height: 24),
-                            FilledButton.icon(
-                              onPressed: () {
-                                usuarioActual = null;
-                                context.go('/login');
-                              },
-                              icon: const Icon(Icons.logout),
-                              label: const Text('Cerrar sesión'),
-                            ),
-                          ],
-                        ),
-                      ),
+                    return PerfilPage(
+                      usuario: usuarioActual!,
+                      onCerrarSesion: () {
+                        // Elimina la sesión simulada de la memoria.
+                        usuarioActual = null;
+
+                        // Regresa a la pantalla de acceso.
+                        context.go('/login');
+                      },
                     );
                   },
                 ),
@@ -188,29 +448,4 @@ class AppRouter {
   }
 }
 
-/// Pantalla temporal para las secciones aún no implementadas.
-class _PaginaProvisional extends StatelessWidget {
-  const _PaginaProvisional({required this.titulo, required this.icono});
-
-  final String titulo;
-  final IconData icono;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(titulo)),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icono, size: 64),
-            const SizedBox(height: 16),
-            Text(titulo),
-            const SizedBox(height: 8),
-            const Text('Pantalla en desarrollo'),
-          ],
-        ),
-      ),
-    );
-  }
-}
+// Explicación de la ruta de ejemplo: /productos/:id/editar

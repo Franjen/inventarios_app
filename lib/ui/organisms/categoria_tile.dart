@@ -1,9 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_radii.dart';
-import '../../core/theme/app_spacing.dart';
-import '../../data/models/categoria.dart';
-import '../../data/models/enums.dart';
+import '../../core/theme/theme.dart';
+
+import '../../data/models/models.dart';
 
 class CategoriaTile extends StatelessWidget {
   const CategoriaTile({
