@@ -1,5 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../state/state.dart';
+import '../../ui/organisms/organisms.dart';
 
 import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
@@ -257,11 +261,49 @@ class AppRouter {
                         context.push('/categorias/${categoria.id}/editar');
                       },
 
-                      onEliminar: (categoria) {
+                      onEliminar: (categoria) async {
+                        // Verifica los permisos del administrador.
+                        if (usuarioActual?.esAdmin != true) {
+                          return;
+                        }
+
+                        final provider = context.read<CategoriasProvider>();
+
+                        if (provider.cargando) {
+                          return;
+                        }
+
+                        // Solicita confirmación antes de eliminar.
+                        final confirmado = await ConfirmDialog.mostrar(
+                          context,
+                          titulo: '¿Eliminar categoría?',
+                          mensaje: 'Se eliminará ${categoria.nombre}.',
+                          confirmarLabel: 'Eliminar',
+                          destructivo: true,
+                        );
+
+                        if (!confirmado || !context.mounted) {
+                          return;
+                        }
+
+                        if (usuarioActual?.esAdmin != true ||
+                            provider.cargando) {
+                          return;
+                        }
+
+                        final eliminado = await provider.eliminar(categoria.id);
+
+                        if (!context.mounted) {
+                          return;
+                        }
+
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Eliminar ${categoria.nombre} (simulación)',
+                              eliminado
+                                  ? 'Categoría eliminada correctamente'
+                                  : provider.mensajeError ??
+                                        'No se pudo eliminar la categoría',
                             ),
                           ),
                         );
@@ -289,7 +331,9 @@ class AppRouter {
 
                       builder: (context, state) {
                         return CategoriaFormPage(
-                          categorias: MockData.categorias,
+                          categorias: context
+                              .watch<CategoriasProvider>()
+                              .categorias,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -299,14 +343,56 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (categoria) {
+                          onGuardar: (categoria) async {
+                            // Verifica los permisos del administrador.
+                            if (usuarioActual?.esAdmin != true) {
+                              return;
+                            }
+
+                            final provider = context.read<CategoriasProvider>();
+
+                            if (provider.cargando) {
+                              return;
+                            }
+
+                            // Solicita confirmación antes de guardar.
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar categoría?',
+                              mensaje: 'Se registrará una nueva categoría.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            // Registra la categoría mediante Provider.
+                            final guardado = await provider.crear(categoria);
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Categoría validada correctamente (simulación)',
+                                  guardado
+                                      ? 'Categoría guardada correctamente'
+                                      : provider.mensajeError ??
+                                            'No se pudo guardar la categoría',
                                 ),
                               ),
                             );
+
+                            if (guardado) {
+                              context.go('/categorias');
+                            }
                           },
                         );
                       },
@@ -322,22 +408,38 @@ class AppRouter {
                           return '/categorias';
                         }
 
-                        final id = state.pathParameters['id'];
-
-                        final existe = MockData.categorias.any(
-                          (categoria) => categoria.id == id,
-                        );
-
-                        return existe ? null : '/categorias';
+                        return null;
                       },
 
                       builder: (context, state) {
+                        final provider = context.watch<CategoriasProvider>();
                         final id = state.pathParameters['id']!;
-                        final categoria = MockData.categoriaPorId(id);
+                        final categoria = provider.buscarPorId(id);
+
+                        // Espera la carga inicial de las categorías.
+                        if (categoria == null) {
+                          return Scaffold(
+                            appBar: AppBar(
+                              title: const Text('Editar categoría'),
+                            ),
+                            body: CargaView(
+                              notifier: provider,
+                              onReintentar: () => provider.cargar(),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () => context.go('/categorias'),
+                                  child: const Text(
+                                    'Categoría no encontrada. Regresar',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
 
                         return CategoriaFormPage(
                           categoria: categoria,
-                          categorias: MockData.categorias,
+                          categorias: provider.categorias,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -347,14 +449,49 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (categoriaEditada) {
+                          onGuardar: (categoriaEditada) async {
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar cambios?',
+                              mensaje: 'Se actualizará la categoría.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final actualizado = await provider.actualizar(
+                              categoriaEditada,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Cambios validados correctamente (simulación)',
+                                  actualizado
+                                      ? 'Categoría actualizada correctamente'
+                                      : provider.mensajeError ?? 'No se pudo actualizar la categoría',
                                 ),
                               ),
                             );
+
+                            if (actualizado) {
+                              context.go('/categorias');
+                            }
                           },
                         );
                       },
