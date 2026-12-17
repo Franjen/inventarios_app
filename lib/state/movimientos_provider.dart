@@ -28,17 +28,18 @@ class MovimientosProvider extends CargaNotifier {
     String? motivo,
   }) {
     return ejecutar(() async {
-      final movimiento = await _repository.registrar(
+      final resultado = await _repository.registrar(
         productoId: productoId,
         tipo: tipo,
         cantidad: cantidad,
         motivo: motivo,
       );
 
-      _movimientos = [movimiento, ..._movimientos];
+      // Actualiza el historial.
+      _movimientos = [resultado.movimiento, ..._movimientos];
 
-      // Sincroniza las existencias de los productos.
-      _productosProvider.aplicarMovimiento(movimiento);
+      // Utiliza el stock definitivo del repositorio.
+      _productosProvider.sincronizarProducto(resultado.producto);
     });
   }
 }

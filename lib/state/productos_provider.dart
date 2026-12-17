@@ -51,16 +51,9 @@ class ProductosProvider extends CargaNotifier {
   }
 
   /// Sincroniza el stock después de registrar un movimiento.
-  void aplicarMovimiento(Movimiento movimiento) {
-    final producto = buscarPorId(movimiento.productoId);
-
-    if (producto == null) return;
-
-    final actualizado = producto.copyWith(
-      stock: producto.stock + movimiento.variacionStock,
-    );
-
-    _reemplazar(actualizado);
+  /// Sincroniza el producto con las existencias del repositorio.
+  void sincronizarProducto(Producto producto) {
+    _reemplazar(producto);
     notifyListeners();
   }
 

@@ -22,7 +22,7 @@ class MovimientosRepository {
   }
 
   /// Registra un movimiento y actualiza el stock.
-  Future<Movimiento> registrar({
+  Future<({Movimiento movimiento, Producto producto})> registrar({
     required String productoId,
     required TipoMovimiento tipo,
     required int cantidad,
@@ -67,11 +67,14 @@ class MovimientosRepository {
       );
 
       // Actualiza el stock y registra el movimiento.
-      _store.productos[indice] = producto.copyWith(stock: nuevoStock);
+      // Actualiza las existencias en el almacenamiento compartido.
+      final productoActualizado = producto.copyWith(stock: nuevoStock);
 
+      _store.productos[indice] = productoActualizado;
       _store.movimientos.add(movimiento);
 
-      return movimiento;
+      // Devuelve el movimiento y el stock definitivo.
+      return (movimiento: movimiento, producto: productoActualizado);
     });
   }
 }
