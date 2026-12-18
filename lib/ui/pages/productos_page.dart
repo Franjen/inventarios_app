@@ -1,7 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/theme.dart';
-import '../../data/mock/mock_data.dart';
+
+import 'package:provider/provider.dart';
+
+import '../../state/state.dart';
 import '../../data/models/models.dart';
 
 import '../molecules/molecules.dart';
@@ -34,24 +37,34 @@ class _ProductosPageState extends State<ProductosPage> {
   String _categoria = 'Todos';
   String _estado = 'Todos';
 
-  List<String> get _categorias => [
+  /// Categorías disponibles para los filtros.
+  List<String> _categorias(CategoriasProvider provider) => [
     'Todos',
-    ...MockData.categorias.map((item) => item.nombre),
+    ...provider.categorias.map((item) => item.nombre),
   ];
 
-  /// Aplica los filtros de búsqueda, categoría y estado.
-  List<Producto> get _productosFiltrados {
+  /// Filtra los productos utilizando los datos del Provider.
+  List<Producto> _productosFiltrados(
+    ProductosProvider productosProvider,
+    CategoriasProvider categoriasProvider,
+  ) {
     final consulta = _busqueda.trim().toLowerCase();
 
-    return MockData.productos.where((producto) {
-      final categoria = MockData.categoriaPorId(producto.categoriaId);
+    final categoriaSeleccionada =
+        _categorias(categoriasProvider).contains(_categoria)
+        ? _categoria
+        : 'Todos';
+
+    return productosProvider.productos.where((producto) {
+      final categoria = categoriasProvider.buscarPorId(producto.categoriaId);
 
       final coincideBusqueda =
           producto.nombre.toLowerCase().contains(consulta) ||
           producto.codigo.toLowerCase().contains(consulta);
 
       final coincideCategoria =
-          _categoria == 'Todos' || categoria.nombre == _categoria;
+          categoriaSeleccionada == 'Todos' ||
+          categoria?.nombre == categoriaSeleccionada;
 
       final coincideEstado = switch (_estado) {
         'Disponible' => producto.stock > producto.stockMinimo,
@@ -123,7 +136,15 @@ class _ProductosPageState extends State<ProductosPage> {
 
   @override
   Widget build(BuildContext context) {
-    final productos = _productosFiltrados;
+    final productosProvider = context.watch<ProductosProvider>();
+    final categoriasProvider = context.watch<CategoriasProvider>();
+
+    final productos = _productosFiltrados(
+      productosProvider,
+      categoriasProvider,
+    );
+
+    final categorias = _categorias(categoriasProvider);
 
     return ListaTemplate(
       titulo: 'Productos',
@@ -149,47 +170,57 @@ class _ProductosPageState extends State<ProductosPage> {
       ),
 
       filtros: FilterChipsRow(
-        options: _categorias,
-        selected: _categoria,
+        options: categorias,
+        selected: categorias.contains(_categoria) ? _categoria : 'Todos',
         onSelected: (valor) {
           setState(() => _categoria = valor);
         },
       ),
 
-      contenido: productos.isEmpty
-          ? EstadoView(
-              tipo: EstadoViewTipo.vacio,
-              titulo: 'No hay productos',
-              mensaje:
-                  'No se encontraron productos con los filtros seleccionados.',
-              accionLabel: 'Limpiar filtros',
-              onAccion: _limpiarFiltros,
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(
-                Spacing.lg,
-                Spacing.xs,
-                Spacing.lg,
-                88,
-              ),
-              itemCount: productos.length,
-              separatorBuilder: (context, index) =>
-                  const SizedBox(height: Spacing.md),
-              itemBuilder: (context, index) {
-                final producto = productos[index];
+      contenido: CargaView(
+        notifier: categoriasProvider,
+        onReintentar: () => categoriasProvider.cargar(),
+        child: CargaView(
+          notifier: productosProvider,
+          onReintentar: () => productosProvider.cargar(),
+          child: productos.isEmpty
+              ? EstadoView(
+                  tipo: EstadoViewTipo.vacio,
+                  titulo: 'No hay productos',
+                  mensaje: 'No se encontraron productos con los filtros seleccionados.',
+                  accionLabel: 'Limpiar filtros',
+                  onAccion: _limpiarFiltros,
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(
+                    Spacing.lg,
+                    Spacing.xs,
+                    Spacing.lg,
+                    88,
+                  ),
+                  itemCount: productos.length,
+                  separatorBuilder: (context, index) =>
+                      const SizedBox(height: Spacing.md),
+                  itemBuilder: (context, index) {
+                    final producto = productos[index];
 
-                final categoria = MockData.categoriaPorId(producto.categoriaId);
+                    final categoria = categoriasProvider.buscarPorId(
+                      producto.categoriaId,
+                    );
 
-                return ProductoCard(
-                  producto: producto,
-                  categoria: categoria.nombre,
-                  onTap: () => widget.onDetalle(producto),
-                );
-              },
-            ),
-
-      // Solamente ADMIN puede crear productos.
-      botonFlotante: widget.usuario.esAdmin
+                    return ProductoCard(
+                      producto: producto,
+                      categoria: categoria?.nombre ?? 'Sin categoría',
+                      onTap: () => widget.onDetalle(producto),
+                    );
+                  },
+                ),
+        ),
+      ),
+      botonFlotante:
+          widget.usuario.esAdmin &&
+              productosProvider.exitoso &&
+              categoriasProvider.exitoso
           ? AppFab(tooltip: 'Nuevo producto', onPressed: widget.onCrear)
           : null,
     );

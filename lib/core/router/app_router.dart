@@ -1,7 +1,10 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../data/mock/mock_data.dart';
+import '../../state/state.dart';
+import '../../ui/organisms/organisms.dart';
+
 import '../../data/models/models.dart';
 import '../../ui/pages/pages.dart';
 import '../../ui/templates/templates.dart';
@@ -103,8 +106,12 @@ class AppRouter {
 
                       builder: (context, state) {
                         return ProductoFormPage(
-                          categorias: MockData.categorias,
-                          productos: MockData.productos,
+                          categorias: context
+                              .watch<CategoriasProvider>()
+                              .categorias,
+                          productos: context
+                              .watch<ProductosProvider>()
+                              .productos,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -114,14 +121,56 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (producto) {
+                          onGuardar: (producto) async {
+                            // Comprueba los permisos del administrador.
+                            if (usuarioActual?.esAdmin != true) {
+                              return;
+                            }
+
+                            final provider = context.read<ProductosProvider>();
+
+                            if (provider.cargando) {
+                              return;
+                            }
+
+                            // Solicita confirmación antes de guardar.
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar producto?',
+                              mensaje: 'Se registrará ${producto.nombre}.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            // Registra el producto mediante Provider.
+                            final guardado = await provider.crear(producto);
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Producto validado correctamente (simulación)',
+                                  guardado
+                                      ? 'Producto guardado correctamente'
+                                      : provider.mensajeError ??
+                                            'No se pudo guardar el producto',
                                 ),
                               ),
                             );
+
+                            if (guardado) {
+                              context.go('/productos');
+                            }
                           },
                         );
                       },
@@ -137,23 +186,40 @@ class AppRouter {
                           return '/productos';
                         }
 
-                        final id = state.pathParameters['id'];
-
-                        final existe = MockData.productos.any(
-                          (producto) => producto.id == id,
-                        );
-
-                        return existe ? null : '/productos';
+                        return null;
                       },
 
                       builder: (context, state) {
+                        final provider = context.watch<ProductosProvider>();
+                        final categoriasProvider = context
+                            .watch<CategoriasProvider>();
                         final id = state.pathParameters['id']!;
-                        final producto = MockData.productoPorId(id);
+                        final producto = provider.buscarPorId(id);
+
+                        if (producto == null) {
+                          return Scaffold(
+                            appBar: AppBar(
+                              title: const Text('Editar producto'),
+                            ),
+                            body: CargaView(
+                              notifier: provider,
+                              onReintentar: () => provider.cargar(),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () => context.go('/productos'),
+                                  child: const Text(
+                                    'Producto no encontrado. Regresar',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
 
                         return ProductoFormPage(
                           producto: producto,
-                          categorias: MockData.categorias,
-                          productos: MockData.productos,
+                          categorias: categoriasProvider.categorias,
+                          productos: provider.productos,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -163,14 +229,50 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (productoEditado) {
+                          onGuardar: (productoEditado) async {
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar cambios?',
+                              mensaje: 'Se actualizará el producto.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final actualizado = await provider.actualizar(
+                              productoEditado,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Cambios validados correctamente (simulación)',
+                                  actualizado
+                                      ? 'Producto actualizado correctamente'
+                                      : provider.mensajeError ??
+                                            'No se pudo actualizar el producto',
                                 ),
                               ),
                             );
+
+                            if (actualizado) {
+                              context.go('/productos/$id');
+                            }
                           },
                         );
                       },
@@ -181,26 +283,39 @@ class AppRouter {
                       parentNavigatorKey: rootNavigatorKey,
 
                       // Evita acceder a productos que no existen.
-                      redirect: (context, state) {
-                        final id = state.pathParameters['id'];
-
-                        final existe = MockData.productos.any(
-                          (producto) => producto.id == id,
-                        );
-
-                        return existe ? null : '/productos';
-                      },
-
                       builder: (context, state) {
+                        final provider = context.watch<ProductosProvider>();
+                        final categoriasProvider = context
+                            .watch<CategoriasProvider>();
                         final id = state.pathParameters['id']!;
-                        final producto = MockData.productoPorId(id);
-                        final categoria = MockData.categoriaPorId(
+                        final producto = provider.buscarPorId(id);
+
+                        // Comprueba la existencia del producto.
+                        if (producto == null) {
+                          return Scaffold(
+                            appBar: AppBar(title: const Text('Detalle')),
+                            body: CargaView(
+                              notifier: provider,
+                              onReintentar: () => provider.cargar(),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () => context.go('/productos'),
+                                  child: const Text(
+                                    'Producto no encontrado. Regresar',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+
+                        final categoria = categoriasProvider.buscarPorId(
                           producto.categoriaId,
                         );
 
                         return ProductoDetallePage(
                           producto: producto,
-                          categoria: categoria.nombre,
+                          categoria: categoria?.nombre ?? 'Sin categoría',
                           usuario: usuarioActual!,
 
                           onRegresar: () {
@@ -211,19 +326,57 @@ class AppRouter {
                             }
                           },
 
-                          // Acciones temporales hasta implementar los formularios.
                           onEditar: () {
-                            context.push('/productos/${producto.id}/editar');
+                            if (usuarioActual?.esAdmin == true) {
+                              context.push('/productos/${producto.id}/editar');
+                            }
                           },
 
-                          onEliminar: () {
+                          onEliminar: () async {
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Eliminar producto?',
+                              mensaje: 'Se eliminará ${producto.nombre}.',
+                              confirmarLabel: 'Eliminar',
+                              destructivo: true,
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final eliminado = await provider.eliminar(
+                              producto.id,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Eliminación de producto en desarrollo',
+                                  eliminado
+                                      ? 'Producto eliminado correctamente'
+                                      : provider.mensajeError ??
+                                            'No se pudo eliminar el producto',
                                 ),
                               ),
                             );
+
+                            if (eliminado) {
+                              context.go('/productos');
+                            }
                           },
 
                           onRegistrarMovimiento: () {
@@ -257,11 +410,49 @@ class AppRouter {
                         context.push('/categorias/${categoria.id}/editar');
                       },
 
-                      onEliminar: (categoria) {
+                      onEliminar: (categoria) async {
+                        // Verifica los permisos del administrador.
+                        if (usuarioActual?.esAdmin != true) {
+                          return;
+                        }
+
+                        final provider = context.read<CategoriasProvider>();
+
+                        if (provider.cargando) {
+                          return;
+                        }
+
+                        // Solicita confirmación antes de eliminar.
+                        final confirmado = await ConfirmDialog.mostrar(
+                          context,
+                          titulo: '¿Eliminar categoría?',
+                          mensaje: 'Se eliminará ${categoria.nombre}.',
+                          confirmarLabel: 'Eliminar',
+                          destructivo: true,
+                        );
+
+                        if (!confirmado || !context.mounted) {
+                          return;
+                        }
+
+                        if (usuarioActual?.esAdmin != true ||
+                            provider.cargando) {
+                          return;
+                        }
+
+                        final eliminado = await provider.eliminar(categoria.id);
+
+                        if (!context.mounted) {
+                          return;
+                        }
+
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              'Eliminar ${categoria.nombre} (simulación)',
+                              eliminado
+                                  ? 'Categoría eliminada correctamente'
+                                  : provider.mensajeError ??
+                                        'No se pudo eliminar la categoría',
                             ),
                           ),
                         );
@@ -289,7 +480,9 @@ class AppRouter {
 
                       builder: (context, state) {
                         return CategoriaFormPage(
-                          categorias: MockData.categorias,
+                          categorias: context
+                              .watch<CategoriasProvider>()
+                              .categorias,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -299,14 +492,56 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (categoria) {
+                          onGuardar: (categoria) async {
+                            // Verifica los permisos del administrador.
+                            if (usuarioActual?.esAdmin != true) {
+                              return;
+                            }
+
+                            final provider = context.read<CategoriasProvider>();
+
+                            if (provider.cargando) {
+                              return;
+                            }
+
+                            // Solicita confirmación antes de guardar.
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar categoría?',
+                              mensaje: 'Se registrará una nueva categoría.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            // Registra la categoría mediante Provider.
+                            final guardado = await provider.crear(categoria);
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Categoría validada correctamente (simulación)',
+                                  guardado
+                                      ? 'Categoría guardada correctamente'
+                                      : provider.mensajeError ??
+                                            'No se pudo guardar la categoría',
                                 ),
                               ),
                             );
+
+                            if (guardado) {
+                              context.go('/categorias');
+                            }
                           },
                         );
                       },
@@ -322,22 +557,38 @@ class AppRouter {
                           return '/categorias';
                         }
 
-                        final id = state.pathParameters['id'];
-
-                        final existe = MockData.categorias.any(
-                          (categoria) => categoria.id == id,
-                        );
-
-                        return existe ? null : '/categorias';
+                        return null;
                       },
 
                       builder: (context, state) {
+                        final provider = context.watch<CategoriasProvider>();
                         final id = state.pathParameters['id']!;
-                        final categoria = MockData.categoriaPorId(id);
+                        final categoria = provider.buscarPorId(id);
+
+                        // Espera la carga inicial de las categorías.
+                        if (categoria == null) {
+                          return Scaffold(
+                            appBar: AppBar(
+                              title: const Text('Editar categoría'),
+                            ),
+                            body: CargaView(
+                              notifier: provider,
+                              onReintentar: () => provider.cargar(),
+                              child: Center(
+                                child: TextButton(
+                                  onPressed: () => context.go('/categorias'),
+                                  child: const Text(
+                                    'Categoría no encontrada. Regresar',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        }
 
                         return CategoriaFormPage(
                           categoria: categoria,
-                          categorias: MockData.categorias,
+                          categorias: provider.categorias,
 
                           onCancelar: () {
                             if (context.canPop()) {
@@ -347,14 +598,49 @@ class AppRouter {
                             }
                           },
 
-                          onGuardar: (categoriaEditada) {
+                          onGuardar: (categoriaEditada) async {
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Guardar cambios?',
+                              mensaje: 'Se actualizará la categoría.',
+                              confirmarLabel: 'Guardar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual?.esAdmin != true ||
+                                provider.cargando) {
+                              return;
+                            }
+
+                            final actualizado = await provider.actualizar(
+                              categoriaEditada,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Cambios validados correctamente (simulación)',
+                                  actualizado
+                                      ? 'Categoría actualizada correctamente'
+                                      : provider.mensajeError ?? 'No se pudo actualizar la categoría',
                                 ),
                               ),
                             );
+
+                            if (actualizado) {
+                              context.go('/categorias');
+                            }
                           },
                         );
                       },
@@ -385,7 +671,9 @@ class AppRouter {
 
                       builder: (context, state) {
                         return MovimientoFormPage(
-                          productos: MockData.productos,
+                          productos: context
+                              .watch<ProductosProvider>()
+                              .productos,
 
                           productoInicialId:
                               state.uri.queryParameters['productoId'],
@@ -398,14 +686,66 @@ class AppRouter {
                             }
                           },
 
-                          onRegistrar: (producto, tipo, cantidad, motivo) {
+                          onRegistrar: (producto, tipo, cantidad, motivo) async {
+                            // Comprueba que exista una sesión activa.
+                            if (usuarioActual == null) {
+                              return;
+                            }
+
+                            final provider = context
+                                .read<MovimientosProvider>();
+                            final productosProvider = context
+                                .read<ProductosProvider>();
+
+                            if (provider.cargando ||
+                                productosProvider.cargando) {
+                              return;
+                            }
+
+                            // Solicita confirmación del movimiento.
+                            final confirmado = await ConfirmDialog.mostrar(
+                              context,
+                              titulo: '¿Registrar movimiento?',
+                              mensaje:
+                                  '${tipo.label} de $cantidad unidades de ${producto.nombre}.',
+                              confirmarLabel: 'Registrar',
+                            );
+
+                            if (!confirmado || !context.mounted) {
+                              return;
+                            }
+
+                            if (usuarioActual == null ||
+                                provider.cargando ||
+                                productosProvider.cargando) {
+                              return;
+                            }
+
+                            // Registra el movimiento y sincroniza el stock.
+                            final registrado = await provider.registrar(
+                              productoId: producto.id,
+                              tipo: tipo,
+                              cantidad: cantidad,
+                              motivo: motivo,
+                            );
+
+                            if (!context.mounted) {
+                              return;
+                            }
+
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
+                              SnackBar(
                                 content: Text(
-                                  'Movimiento validado correctamente (simulación)',
+                                  registrado
+                                      ? 'Movimiento registrado correctamente'
+                                      : provider.mensajeError ?? 'No se pudo registrar el movimiento',
                                 ),
                               ),
                             );
+
+                            if (registrado) {
+                              context.go('/movimientos');
+                            }
                           },
                         );
                       },
