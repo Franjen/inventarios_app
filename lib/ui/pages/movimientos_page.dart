@@ -1,15 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
-import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
+import '../../state/state.dart';
 import '../molecules/molecules.dart';
-
 import '../organisms/organisms.dart';
-
 import '../templates/templates.dart';
 
-/// Historial de entradas y salidas del inventario.
+/// Historial de entradas y salidas del inventario tecnológico.
 class MovimientosPage extends StatefulWidget {
   const MovimientosPage({super.key, required this.onCrear});
 
@@ -25,6 +24,8 @@ class _MovimientosPageState extends State<MovimientosPage> {
 
   /// Permite filtrar el historial por producto.
   Future<void> _seleccionarProducto() async {
+    final productos = context.read<ProductosProvider>().productos;
+
     final seleccionado = await showModalBottomSheet<String>(
       context: context,
       builder: (context) {
@@ -41,7 +42,7 @@ class _MovimientosPageState extends State<MovimientosPage> {
                 title: const Text('Todos los productos'),
                 onTap: () => Navigator.pop(context, ''),
               ),
-              ...MockData.productos.map(
+              ...productos.map(
                 (producto) => ListTile(
                   title: Text(producto.nombre),
                   subtitle: Text(producto.codigo),
@@ -63,8 +64,18 @@ class _MovimientosPageState extends State<MovimientosPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Filtra los movimientos sin modificar los datos.
-    final movimientos = MockData.movimientos.where((movimiento) {
+    // Escucha los cambios de los proveedores.
+    final movimientosProvider = context.watch<MovimientosProvider>();
+    final productosProvider = context.watch<ProductosProvider>();
+
+    // Relaciona cada producto con su nombre mediante su identificador.
+    final nombresProductos = {
+      for (final producto in productosProvider.productos)
+        producto.id: producto.nombre,
+    };
+
+    // Filtra los movimientos sin modificar los datos originales.
+    final movimientos = movimientosProvider.movimientos.where((movimiento) {
       final coincideTipo = switch (_filtro) {
         'Entradas' => movimiento.tipo == TipoMovimiento.entrada,
         'Salidas' => movimiento.tipo == TipoMovimiento.salida,
@@ -83,88 +94,105 @@ class _MovimientosPageState extends State<MovimientosPage> {
     return ListaTemplate(
       titulo: 'Movimientos',
 
-      contenido: Padding(
-        padding: const EdgeInsets.only(top: Spacing.lg),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    FilterChipsRow(
-                      options: const ['Todos', 'Entradas', 'Salidas'],
-                      selected: _filtro,
-                      onSelected: (valor) {
-                        setState(() {
-                          _filtro = valor;
-                          if (valor == 'Todos') {
-                            _productoId = null;
-                          }
-                        });
-                      },
+      // Controla la carga y los errores de productos.
+      contenido: CargaView(
+        notifier: productosProvider,
+        onReintentar: () => productosProvider.cargar(),
+
+        // Controla la carga y los errores de movimientos.
+        child: CargaView(
+          notifier: movimientosProvider,
+          onReintentar: () => movimientosProvider.cargar(),
+
+          child: Padding(
+            padding: const EdgeInsets.only(top: Spacing.lg),
+            child: Column(
+              children: [
+                // Filtros por tipo de movimiento y producto.
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        FilterChipsRow(
+                          options: const ['Todos', 'Entradas', 'Salidas'],
+                          selected: _filtro,
+                          onSelected: (valor) {
+                            setState(() {
+                              _filtro = valor;
+
+                              if (valor == 'Todos') {
+                                _productoId = null;
+                              }
+                            });
+                          },
+                        ),
+
+                        FilterChip(
+                          label: const Text('Producto'),
+                          selected: _productoId != null,
+                          avatar: const Icon(Icons.arrow_drop_down, size: 18),
+                          onSelected: (_) => _seleccionarProducto(),
+                        ),
+                      ],
                     ),
-                    FilterChip(
-                      label: const Text('Producto'),
-                      selected: _productoId != null,
-                      avatar: const Icon(Icons.arrow_drop_down, size: 18),
-                      onSelected: (_) => _seleccionarProducto(),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+
+                const SizedBox(height: Spacing.md),
+
+                // Muestra el historial o el estado vacío.
+                Expanded(
+                  child: movimientos.isEmpty
+                      ? EstadoView(
+                          tipo: EstadoViewTipo.vacio,
+                          titulo: 'Sin movimientos',
+                          mensaje: 'No existen movimientos para los filtros seleccionados.',
+                          accionLabel: 'Limpiar filtros',
+                          onAccion: () {
+                            setState(() {
+                              _filtro = 'Todos';
+                              _productoId = null;
+                            });
+                          },
+                        )
+                      : ListView.separated(
+                          padding: const EdgeInsets.fromLTRB(
+                            Spacing.lg,
+                            0,
+                            Spacing.lg,
+                            88,
+                          ),
+                          itemCount: movimientos.length,
+                          separatorBuilder: (context, index) =>
+                              const SizedBox(height: Spacing.md),
+                          itemBuilder: (context, index) {
+                            final movimiento = movimientos[index];
+
+                            // Obtiene el nombre del producto asociado.
+                            final nombreProducto =
+                                nombresProductos[movimiento.productoId] ??
+                                'Producto no disponible';
+
+                            return MovimientoCard(
+                              movimiento: movimiento,
+                              nombreProducto: nombreProducto,
+                            );
+                          },
+                        ),
+                ),
+              ],
             ),
-
-            const SizedBox(height: Spacing.md),
-
-            Expanded(
-              child: movimientos.isEmpty
-                  ? EstadoView(
-                      tipo: EstadoViewTipo.vacio,
-                      titulo: 'Sin movimientos',
-                      mensaje: 'No existen movimientos para los filtros seleccionados.',
-                      accionLabel: 'Limpiar filtros',
-                      onAccion: () {
-                        setState(() {
-                          _filtro = 'Todos';
-                          _productoId = null;
-                        });
-                      },
-                    )
-                  : ListView.separated(
-                      padding: const EdgeInsets.fromLTRB(
-                        Spacing.lg,
-                        0,
-                        Spacing.lg,
-                        88,
-                      ),
-                      itemCount: movimientos.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: Spacing.md),
-                      itemBuilder: (context, index) {
-                        final movimiento = movimientos[index];
-
-                        final producto = MockData.productoPorId(
-                          movimiento.productoId,
-                        );
-
-                        return MovimientoCard(
-                          movimiento: movimiento,
-                          nombreProducto: producto.nombre,
-                        );
-                      },
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
 
       // Ambos roles pueden registrar movimientos.
-      botonFlotante: AppFab(
-        tooltip: 'Nuevo movimiento',
-        onPressed: widget.onCrear,
-      ),
+      // El botón aparece cuando ambas cargas son exitosas.
+      botonFlotante: movimientosProvider.exitoso && productosProvider.exitoso
+          ? AppFab(tooltip: 'Nuevo movimiento', onPressed: widget.onCrear)
+          : null,
     );
   }
 }

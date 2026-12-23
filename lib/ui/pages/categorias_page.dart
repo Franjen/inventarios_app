@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
-import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
+import '../../state/state.dart';
 
 import '../molecules/molecules.dart';
 import '../organisms/organisms.dart';
 import '../templates/templates.dart';
 
-/// Listado de categorías para ADMIN y BODEGUERO.
+/// Listado dinámico de categorías para ADMIN y BODEGUERO.
 class CategoriasPage extends StatelessWidget {
   const CategoriasPage({
     super.key,
@@ -28,47 +29,62 @@ class CategoriasPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Datos simulados hasta implementar Provider.
-    final categorias = MockData.categorias;
+    // Escucha los cambios del proveedor de categorías.
+    final provider = context.watch<CategoriasProvider>();
+
+    final categorias = provider.categorias;
     final esAdmin = usuario.esAdmin;
 
     return ListaTemplate(
       titulo: 'Categorías',
 
-      contenido: ListView.separated(
-        padding: EdgeInsets.fromLTRB(
-          Spacing.lg,
-          Spacing.lg,
-          Spacing.lg,
-          esAdmin ? 88 : Spacing.lg,
-        ),
+      contenido: CargaView(
+        notifier: provider,
+        onReintentar: () => provider.cargar(),
 
-        itemCount: categorias.length,
+        child: categorias.isEmpty
+            ? EstadoView(
+                tipo: EstadoViewTipo.vacio,
+                titulo: 'No hay categorías',
+                mensaje: 'No existen categorías registradas.',
+                accionLabel: esAdmin ? 'Nueva categoría' : null,
+                onAccion: esAdmin ? onCrear : null,
+              )
+            : ListView.separated(
+                padding: EdgeInsets.fromLTRB(
+                  Spacing.lg,
+                  Spacing.lg,
+                  Spacing.lg,
+                  esAdmin ? 88 : Spacing.lg,
+                ),
 
-        separatorBuilder: (context, index) {
-          return const SizedBox(height: Spacing.md);
-        },
+                itemCount: categorias.length,
 
-        itemBuilder: (context, index) {
-          final categoria = categorias[index];
+                separatorBuilder: (context, index) {
+                  return const SizedBox(height: Spacing.md);
+                },
 
-          return CategoriaTile(
-            categoria: categoria,
-            rol: usuario.rol,
+                itemBuilder: (context, index) {
+                  final categoria = categorias[index];
 
-            // El bodeguero solamente consulta.
-            onTap: esAdmin ? null : () => onConsultar(categoria),
+                  return CategoriaTile(
+                    categoria: categoria,
+                    rol: usuario.rol,
 
-            // Acciones exclusivas del administrador.
-            onEditar: esAdmin ? () => onEditar(categoria) : null,
+                    // El bodeguero solamente consulta.
+                    onTap: esAdmin ? null : () => onConsultar(categoria),
 
-            onEliminar: esAdmin ? () => onEliminar(categoria) : null,
-          );
-        },
+                    // Acciones exclusivas del administrador.
+                    onEditar: esAdmin ? () => onEditar(categoria) : null,
+
+                    onEliminar: esAdmin ? () => onEliminar(categoria) : null,
+                  );
+                },
+              ),
       ),
 
-      // El botón flotante solamente aparece para ADMIN.
-      botonFlotante: esAdmin
+      // El administrador puede crear categorías.
+      botonFlotante: esAdmin && provider.exitoso
           ? AppFab(tooltip: 'Nueva categoría', onPressed: onCrear)
           : null,
     );
