@@ -14,6 +14,11 @@ import 'package:inventarios_app/ui/molecules/search_field.dart';
 import 'package:inventarios_app/ui/molecules/filter_chips_row.dart';
 import 'package:inventarios_app/ui/molecules/app_snack_bar.dart';
 
+import 'package:go_router/go_router.dart';
+import 'package:inventarios_app/ui/pages/login_page.dart';
+import 'package:inventarios_app/ui/pages/registro_page.dart';
+import 'package:inventarios_app/ui/pages/galeria_page.dart';
+
 Widget entorno(Widget child) {
   return MaterialApp(
     theme: AppTheme.light,
@@ -25,7 +30,11 @@ void main() {
   // TAREA 01: FUNDAMENTOS Y TEMA.
 
   testWidgets('Muestra la galería del inventario', (tester) async {
-    await tester.pumpWidget(const InventariosApp());
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const GaleriaPage()),
+    );
+
+    await tester.pumpAndSettle();
 
     expect(find.text('Inventario Tecnológico'), findsOneWidget);
     expect(find.text('Galería de componentes'), findsOneWidget);
@@ -190,5 +199,45 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Producto guardado correctamente'), findsOneWidget);
+  });
+
+  // TAREA 03: PROTOTIPO Y NAVEGACIÓN.
+
+  testWidgets('La aplicación inicia en Login', (tester) async {
+    await tester.pumpWidget(const InventariosApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(RegistroPage), findsNothing);
+  });
+
+  testWidgets('Permite navegar entre Login y Registro', (tester) async {
+    await tester.pumpWidget(const InventariosApp());
+    await tester.pumpAndSettle();
+
+    final router = GoRouter.of(tester.element(find.byType(LoginPage)));
+
+    router.go('/registro');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(RegistroPage), findsOneWidget);
+
+    router.go('/login');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+  });
+
+  testWidgets('Protege Productos cuando no existe sesión', (tester) async {
+    await tester.pumpWidget(const InventariosApp());
+    await tester.pumpAndSettle();
+
+    final router = GoRouter.of(tester.element(find.byType(LoginPage)));
+
+    router.go('/productos');
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/login');
   });
 }
