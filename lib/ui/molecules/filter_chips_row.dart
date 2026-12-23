@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_spacing.dart';
-import '../atoms/app_filter_chip.dart';
+import '../../core/theme/theme.dart';
+import '../atoms/atoms.dart';
 
 class FilterChipsRow extends StatelessWidget {
   const FilterChipsRow({

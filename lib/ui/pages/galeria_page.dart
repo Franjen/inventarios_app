@@ -1,13 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/app_spacing.dart';
-import '../../data/models/enums.dart';
-import '../atoms/app_button.dart';
-import '../atoms/app_text_field.dart';
-import '../atoms/status_badge.dart';
-import '../molecules/app_snack_bar.dart';
-import '../molecules/filter_chips_row.dart';
-import '../molecules/search_field.dart';
+import '../../core/theme/theme.dart';
+import '../../data/models/models.dart';
+import '../atoms/atoms.dart';
+
+import '../molecules/molecules.dart';
 
 class GaleriaPage extends StatefulWidget {
   const GaleriaPage({super.key});
