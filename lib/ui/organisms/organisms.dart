@@ -8,3 +8,4 @@ export 'estado_view.dart';
 export 'movimiento_card.dart';
 export 'producto_card.dart';
 export 'skeleton_card.dart';
+export 'carga_view.dart';
