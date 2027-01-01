@@ -1,0 +1,16 @@
+00:00 +0: loading D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart
+00:00 +0: Repositorio REST de categorias 1. Lista categorias y envia el encabezado Bearer
+00:00 +1: Repositorio REST de categorias 2. Consulta una categoria por identificador
+00:00 +2: Repositorio REST de categorias 3. Crea una categoria sin enviar un ID temporal
+00:00 +3: Repositorio REST de categorias 4. Actualiza una categoria mediante PATCH
+00:00 +4: Repositorio REST de categorias 5. Elimina una categoria mediante DELETE
+00:00 +5: Repositorio REST de categorias 6. Traduce el error de categoria duplicada
+00:00 +6: Repositorio REST de categorias 7. Protege categorias con productos asociados
+00:00 +7: Repositorio REST de categorias 8. Traduce una autenticacion invalida
+00:00 +8: Repositorio REST de categorias 9. Rechaza operaciones sin permisos
+00:00 +9: Repositorio REST de categorias 10. Rechaza una respuesta con formato incorrecto
+00:00 +10: Repositorio REST de categorias 11. Controla una conexion no disponible
+00:02 +11: CategoriasProvider con repositorio REST 12. Notifica carga y exito con datos reales HTTP
+00:02 +12: CategoriasProvider con repositorio REST 13. Conserva los datos cuando ocurre un error
+00:02 +13: CategoriasProvider con repositorio REST 14. Impide realizar dos envios simultaneos
+00:02 +14: All tests passed!

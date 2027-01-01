@@ -1,13 +1,15 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
+import '../core/network/network.dart';
 import '../data/mock/inventario_store.dart';
 import '../data/repositories/repositories.dart';
 import 'categorias_provider.dart';
 import 'productos_provider.dart';
 import 'movimientos_provider.dart';
 
-/// Configuración centralizada de las dependencias.
+/// Configuración centralizada de la inyección de dependencias.
 class AppProviders extends StatelessWidget {
   const AppProviders({super.key, required this.child});
 
@@ -21,13 +23,32 @@ class AppProviders extends StatelessWidget {
 
         Provider<SimulatedNetwork>(create: (_) => SimulatedNetwork()),
 
-        Provider<CategoriasRepository>(
-          create: (context) => CategoriasRepository(
-            context.read<InventarioStore>(),
-            context.read<SimulatedNetwork>(),
+        // Un solo cliente Dio para todos los repositorios reales.
+        if (ApiConfig.modoReal)
+          Provider<Dio>(
+            create: (_) => ApiClient.crear(
+              urlBase: ApiConfig.urlBase,
+              obtenerToken: () => ApiConfig.tokenTemporal,
+            ),
+            dispose: (_, cliente) => cliente.close(force: true),
           ),
+
+        // Selecciona la fuente de datos sin modificar el provider.
+        if (ApiConfig.modoReal)
+          Provider<SesionTemporalRepository>(
+            create: (context) => SesionTemporalRepository(context.read<Dio>()),
+          ),
+
+        Provider<CategoriasRepository>(
+          create: (context) => ApiConfig.modoReal
+              ? CategoriasApiRepository(context.read<Dio>())
+              : CategoriasMockRepository(
+                  context.read<InventarioStore>(),
+                  context.read<SimulatedNetwork>(),
+                ),
         ),
 
+        // Productos y movimientos se migrarán en las tareas siguientes.
         Provider<ProductosRepository>(
           create: (context) => ProductosRepository(
             context.read<InventarioStore>(),
@@ -60,7 +81,6 @@ class AppProviders extends StatelessWidget {
           )..cargar(),
         ),
       ],
-
       child: child,
     );
   }

@@ -1,0 +1,20 @@
+00:00 +0: loading D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart
+00:00 +0: CategoriasProvider 1. Carga correctamente las categorias
+00:00 +1: CategoriasProvider 2. Crea una nueva categoria
+00:00 +2: CategoriasProvider 3. Actualiza una categoria existente
+00:00 +3: CategoriasProvider 4. Rechaza categorias duplicadas
+00:00 +4: CategoriasProvider 5. Elimina una categoria sin productos
+00:00 +5: CategoriasProvider 6. Protege categorias con productos asociados
+00:00 +6: ProductosProvider 7. Carga correctamente los productos
+00:00 +7: ProductosProvider 8. Crea un producto con stock inicial cero
+00:00 +8: ProductosProvider 9. Actualiza un producto sin modificar su stock
+00:00 +9: ProductosProvider 10. Rechaza codigos de producto duplicados
+00:00 +10: ProductosProvider 11. Protege productos con movimientos asociados
+00:00 +11: MovimientosProvider 12. Carga el historial de movimientos
+00:00 +12: MovimientosProvider 13. Registra una entrada y aumenta el stock
+00:00 +13: MovimientosProvider 14. Registra una salida y disminuye el stock
+00:00 +14: MovimientosProvider 15. Rechaza salidas con stock insuficiente
+00:00 +15: MovimientosProvider 16. Rechaza movimientos con cantidad cero
+00:00 +16: Estados de carga y errores 17. Notifica los estados de carga y exito
+00:00 +17: Estados de carga y errores 18. Recupera la conexion despues de un error
+00:00 +18: All tests passed!

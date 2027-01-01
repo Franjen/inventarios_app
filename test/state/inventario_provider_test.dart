@@ -21,7 +21,7 @@ void main() {
 
     red = SimulatedNetwork(latencia: Duration.zero);
 
-    categorias = CategoriasProvider(CategoriasRepository(store, red));
+    categorias = CategoriasProvider(CategoriasMockRepository(store, red));
 
     productos = ProductosProvider(ProductosRepository(store, red));
 

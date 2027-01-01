@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
+import '../../state/state.dart';
 import '../atoms/atoms.dart';
 
 import '../organisms/organisms.dart';
@@ -61,6 +63,11 @@ class _CategoriaFormPageState extends State<CategoriaFormPage> {
       return 'Ingrese el nombre';
     }
 
+    // Respeta el límite establecido por el DTO de NestJS.
+    if (nombre.length > 80) {
+      return 'El nombre no puede superar los 80 caracteres';
+    }
+
     final duplicado = widget.categorias.any(
       (categoria) =>
           categoria.nombre.trim().toLowerCase() == nombre &&
@@ -93,6 +100,8 @@ class _CategoriaFormPageState extends State<CategoriaFormPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Bloquea el envío mientras el proveedor procesa la solicitud.
+    final guardando = context.watch<CategoriasProvider?>()?.cargando ?? false;
     return Scaffold(
       appBar: AppTopBar(
         titulo: _esEdicion ? 'Editar categoría' : 'Nueva categoría',
@@ -116,6 +125,13 @@ class _CategoriaFormPageState extends State<CategoriaFormPage> {
               AppTextField(
                 label: 'Descripción',
                 controller: _descripcionController,
+                // Respeta la longitud máxima permitida por la API.
+                validator: (valor) {
+                  if ((valor?.trim().length ?? 0) > 255) {
+                    return 'La descripción no puede superar los 255 caracteres';
+                  }
+                  return null;
+                },
               ),
 
               const SizedBox(height: Spacing.md),
@@ -131,7 +147,10 @@ class _CategoriaFormPageState extends State<CategoriaFormPage> {
 
                   const SizedBox(width: Spacing.sm),
 
-                  AppButton(label: 'Guardar', onPressed: _guardar),
+                  AppButton(
+                    label: guardando ? 'Guardando...' : 'Guardar',
+                    onPressed: guardando ? null : _guardar,
+                  ),
                 ],
               ),
             ],
