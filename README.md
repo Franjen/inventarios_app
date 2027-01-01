@@ -86,10 +86,10 @@ Se separó el widget principal de la aplicación en app.dart, manteniendo main.d
 
 ### Evidencias
 
-- [Galería clara — Parte 1](docs/evidencias/tarea-02-galeria-claro-01.png)
-- [Galería clara — Parte 2](docs/evidencias/tarea-02-galeria-claro-02.png)
-- [Galería oscura — Parte 1](docs/evidencias/tarea-02-galeria-oscuro-01.png)
-- [Galería oscura — Parte 2](docs/evidencias/tarea-02-galeria-oscuro-02.png)
+- [Galería clara — Parte 1](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-claro-01.png)
+- [Galería clara — Parte 2](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-claro-02.png)
+- [Galería oscura — Parte 1](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-oscuro-01.png)
+- [Galería oscura — Parte 2](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-oscuro-02.png)
 
 ### Aspectos pendientes de revisión
 

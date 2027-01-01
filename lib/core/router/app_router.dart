@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../state/state.dart';
+import '../network/network.dart';
 import '../../ui/organisms/organisms.dart';
 
 import '../../data/models/models.dart';
@@ -55,6 +56,7 @@ class AppRouter {
 
         GoRoute(
           path: '/registro',
+          redirect: (_, _) => ApiConfig.modoReal ? '/login' : null,
           builder: (context, state) => RegistroPage(
             onRegistro: (usuario) {
               usuarioActual = usuario;
@@ -766,6 +768,7 @@ class AppRouter {
                       onCerrarSesion: () {
                         // Elimina la sesión simulada de la memoria.
                         usuarioActual = null;
+                        ApiConfig.borrarTokenTemporal();
 
                         // Regresa a la pantalla de acceso.
                         context.go('/login');

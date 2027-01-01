@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
+import '../../core/errors/app_exception.dart';
+import '../../core/network/network.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
+import '../../data/repositories/repositories.dart';
 import '../atoms/atoms.dart';
 
 import '../molecules/molecules.dart';
@@ -25,6 +29,7 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordController = TextEditingController();
 
   bool _ocultarPassword = true;
+  bool _iniciando = false;
 
   @override
   void dispose() {
@@ -59,15 +64,47 @@ class _LoginPageState extends State<LoginPage> {
     return null;
   }
 
-  /// Autenticación temporal con usuarios simulados.
-
-  /// Autenticación simulada para el prototipo.
-  /// No representa un mecanismo de seguridad de producción.
-  /// Posteriormente será reemplazada por NestJS y Dio.
-  void _iniciarSesion() {
-    if (!_formKey.currentState!.validate()) {
+  /// Autentica en la API cuando se ejecuta en modo real.
+  /// Conserva la simulación para las pruebas anteriores.
+  Future<void> _iniciarSesion() async {
+    if (_iniciando || !_formKey.currentState!.validate()) {
       return;
     }
+
+    if (ApiConfig.modoReal) {
+      setState(() => _iniciando = true);
+
+      try {
+        final usuario = await context.read<SesionTemporalRepository>().iniciar(
+          email: _correoController.text.trim(),
+          password: _passwordController.text,
+        );
+
+        if (!mounted) {
+          ApiConfig.borrarTokenTemporal();
+          return;
+        }
+
+        _passwordController.clear();
+        widget.onLogin(usuario);
+      } on AppException catch (error) {
+        if (mounted) {
+          AppSnackBar.show(
+            context,
+            message: error.mensaje,
+            type: AppSnackBarType.error,
+          );
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _iniciando = false);
+        }
+      }
+
+      return;
+    }
+
+    // Modo simulado: se conserva únicamente para el prototipo y las pruebas.
 
     // Configuración temporal proporcionada durante la ejecución.
     const passwordDemo = String.fromEnvironment('DEMO_PASSWORD');
@@ -200,14 +237,28 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                             const SizedBox(height: Spacing.lg),
                             AppButton(
-                              label: 'Iniciar sesión',
-                              onPressed: _iniciarSesion,
+                              label: _iniciando
+                                  ? 'Iniciando sesión...'
+                                  : 'Iniciar sesión',
+                              onPressed: _iniciando ? null : _iniciarSesion,
                             ),
                             const SizedBox(height: Spacing.lg),
                             AppButton(
                               label: 'Crear cuenta',
                               style: AppButtonStyle.text,
-                              onPressed: widget.onRegistro,
+                              onPressed: _iniciando
+                                  ? null
+                                  : () {
+                                      if (ApiConfig.modoReal) {
+                                        AppSnackBar.show(
+                                          context,
+                                          message: 'El registro real se incorpora en la tarea 07.',
+                                          type: AppSnackBarType.error,
+                                        );
+                                        return;
+                                      }
+                                      widget.onRegistro();
+                                    },
                             ),
                           ],
                         ),

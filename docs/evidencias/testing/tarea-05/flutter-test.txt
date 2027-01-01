@@ -1,0 +1,59 @@
+00:00 +0: loading D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart
+00:00 +0: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 1. Lista categorias y envia el encabezado Bearer
+00:00 +1: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Obtiene el rol real y conserva el token solo en memoria
+00:00 +2: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Obtiene el rol real y conserva el token solo en memoria
+00:00 +3: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Obtiene el rol real y conserva el token solo en memoria
+00:00 +4: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Obtiene el rol real y conserva el token solo en memoria
+00:00 +5: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Obtiene el rol real y conserva el token solo en memoria
+00:00 +6: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 6. Traduce el error de categoria duplicada
+00:00 +7: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: No conserva el token si el inicio de sesion falla
+00:00 +8: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 7. Protege categorias con productos asociados
+00:00 +9: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/sesion_temporal_repository_test.dart: Rechaza un rol desconocido sin almacenar el token
+00:00 +10: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 8. Traduce una autenticacion invalida
+00:00 +11: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 9. Rechaza operaciones sin permisos
+00:00 +12: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 10. Rechaza una respuesta con formato incorrecto
+00:00 +13: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: Repositorio REST de categorias 11. Controla una conexion no disponible
+00:02 +14: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: CategoriasProvider con repositorio REST 12. Notifica carga y exito con datos reales HTTP
+00:02 +15: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: CategoriasProvider con repositorio REST 13. Conserva los datos cuando ocurre un error
+00:02 +16: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/categorias_api_repository_test.dart: CategoriasProvider con repositorio REST 14. Impide realizar dos envios simultaneos
+00:10 +17: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 1. Carga correctamente las categorias
+00:10 +18: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 2. Crea una nueva categoria
+00:10 +19: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 3. Actualiza una categoria existente
+00:10 +20: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 4. Rechaza categorias duplicadas
+00:10 +21: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 5. Elimina una categoria sin productos
+00:10 +22: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: CategoriasProvider 6. Protege categorias con productos asociados
+00:10 +23: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: ProductosProvider 7. Carga correctamente los productos
+00:10 +24: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: ProductosProvider 8. Crea un producto con stock inicial cero
+00:10 +25: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: ProductosProvider 9. Actualiza un producto sin modificar su stock
+00:10 +26: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: ProductosProvider 10. Rechaza codigos de producto duplicados
+00:10 +27: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: ProductosProvider 11. Protege productos con movimientos asociados
+00:10 +28: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: MovimientosProvider 12. Carga el historial de movimientos
+00:10 +29: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: MovimientosProvider 13. Registra una entrada y aumenta el stock
+00:10 +30: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: MovimientosProvider 14. Registra una salida y disminuye el stock
+00:10 +31: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: MovimientosProvider 15. Rechaza salidas con stock insuficiente
+00:10 +32: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: MovimientosProvider 16. Rechaza movimientos con cantidad cero
+00:10 +33: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: Estados de carga y errores 17. Notifica los estados de carga y exito
+00:10 +34: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/state/inventario_provider_test.dart: Estados de carga y errores 18. Recupera la conexion despues de un error
+00:10 +35: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +36: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +37: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +38: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +39: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +40: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +41: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +42: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:13 +43: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:14 +44: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:14 +45: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:14 +46: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:14 +47: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 1. Impide acceder a la creacion de productos
+00:14 +48: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/widget_test.dart: FilterChipsRow comunica el filtro seleccionado
+00:14 +49: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 2. Impide acceder a la edicion de productos
+00:14 +50: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 2. Impide acceder a la edicion de productos
+00:15 +51: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 2. Impide acceder a la edicion de productos
+00:15 +52: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/widget_test.dart: Permite navegar entre Login y Registro
+00:15 +53: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 3. Impide acceder a la creacion de categorias
+00:16 +54: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 3. Impide acceder a la creacion de categorias
+00:16 +55: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 4. Impide acceder a la edicion de categorias
+00:16 +56: D:/AplicacionesMoviles/Proyectos/inventarios_app/test/router/app_router_test.dart: Permisos de navegacion del BODEGUERO 5. Permite acceder al registro de movimientos
+00:17 +57: All tests passed!
