@@ -48,12 +48,14 @@ class AppProviders extends StatelessWidget {
                 ),
         ),
 
-        // Productos y movimientos se migrarán en las tareas siguientes.
+        // Usa el mismo cliente HTTP que Categorías, sin duplicar Dio.
         Provider<ProductosRepository>(
-          create: (context) => ProductosRepository(
-            context.read<InventarioStore>(),
-            context.read<SimulatedNetwork>(),
-          ),
+          create: (context) => ApiConfig.modoReal
+              ? ProductosApiRepository(context.read<Dio>())
+              : ProductosMockRepository(
+                  context.read<InventarioStore>(),
+                  context.read<SimulatedNetwork>(),
+                ),
         ),
 
         Provider<MovimientosRepository>(

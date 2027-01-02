@@ -12,16 +12,21 @@ class CargaView extends StatelessWidget {
     required this.notifier,
     required this.onReintentar,
     required this.child,
+    this.conservarContenido = false,
   });
 
   final CargaNotifier notifier;
   final VoidCallback onReintentar;
   final Widget child;
 
+  /// Conserva la vista cargada mientras se actualiza sin sustituirla por tarjetas.
+  final bool conservarContenido;
+
   @override
   Widget build(BuildContext context) {
     // Muestra tarjetas provisionales durante la carga.
-    if (notifier.cargando || notifier.estado == EstadoCarga.inicial) {
+    if ((notifier.cargando && !conservarContenido) ||
+        notifier.estado == EstadoCarga.inicial) {
       return ListView.separated(
         padding: const EdgeInsets.all(Spacing.lg),
         itemCount: 4,
@@ -43,6 +48,21 @@ class CargaView extends StatelessWidget {
     }
 
     // Presenta el contenido cuando finaliza la carga.
-    return child;
+    if (!conservarContenido) return child;
+
+    // Mantiene la estructura de la lista y bloquea acciones sobre datos anteriores.
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        IgnorePointer(ignoring: notifier.cargando, child: child),
+        if (notifier.cargando)
+          const Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: LinearProgressIndicator(minHeight: 2),
+          ),
+      ],
+    );
   }
 }

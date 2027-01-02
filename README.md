@@ -1,288 +1,155 @@
 # Inventario Tecnológico
 
-Aplicación móvil para la gestión de inventario tecnológico.
+Aplicación móvil Flutter para consultar y gestionar el inventario tecnológico de una bodega. Proyecto integrado de Aplicaciones Móviles y Frameworks de AITEC.
 
-## Tecnologías
+## API REST y configuración
 
-- Flutter y Dart.
-- Material Design 3.
-- Git y GitHub.
-- Figma como referencia visual.
+- API de producción: [https://api-inventarios-m86m.onrender.com](https://api-inventarios-m86m.onrender.com)
+- Comprobación de disponibilidad: [GET /health](https://api-inventarios-m86m.onrender.com/health)
+- Repositorio backend: [Franjen/api-inventarios](https://github.com/Franjen/api-inventarios)
+- Diseño de referencia: [Figma — Inventarios](https://www.figma.com/design/NmG80iFb5aw9kRSdPnOOV0/Inventarios-%C2%B7-Dise%C3%B1o-del-examen--copia-)
 
-## Tarea 01 - Fundamentos y tema
+El archivo público [config/api.json](config/api.json) contiene exclusivamente la URL de producción. Flutter la recibe mediante `--dart-define-from-file` y `ApiConfig` la obtiene con `String.fromEnvironment('API_BASE_URL')`. No es necesario escribir la URL cuando se inicia sesión. Sin una configuración de API, el proyecto utiliza el modo simulado para las pruebas y el prototipo.
 
-- Ejercicio práctico de widgets.
-- Configuración centralizada del tema.
-- Color semilla #00695C.
-- Tema claro y oscuro.
-- Configuración tipográfica Roboto.
-- Espaciados y radios de esquinas.
-- Pantalla provisional de comprobación.
-- Pruebas automatizadas.
+## Requisitos y ejecución
 
-## Ejecutar el proyecto
+- Flutter estable y Dart compatibles con [pubspec.yaml](pubspec.yaml).
+- Android Studio, SDK Android y emulador o teléfono; para desarrollo web, Chrome.
+- Internet para acceder a Render y Supabase a través de NestJS.
 
-    flutter pub get
-    flutter run
+Instalar dependencias:
 
-## Verificar el código
+```powershell
+flutter pub get
+```
 
-    flutter analyze
-    flutter test
+Ejecutar en Chrome (abrir http://127.0.0.1:8765):
 
-## Evidencias
+```powershell
+flutter run -d web-server --web-hostname 127.0.0.1 --web-port 8765 --dart-define-from-file=config/api.json
+```
 
-Las capturas se encuentran en docs/evidencias.
+En Windows también puede utilizarse el lanzador público del proyecto:
 
-## Próximas etapas
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/iniciar-web.ps1
+```
 
-Implementación de componentes reutilizables mediante Atomic Design, pantallas de inventario e integración con el backend.
+Para ejecutar en un dispositivo Android conectado, consultar primero `flutter devices` y sustituir el identificador del dispositivo:
 
-## Verificaciones pendientes
+```powershell
+flutter run -d <ID_DISPOSITIVO> --dart-define-from-file=config/api.json
+```
 
-- Renderizado efectivo de Roboto.
-- Confirmación de elevaciones según Figma.
-- Revisión de los requisitos de la tarea y evidencias visuales.
+La URL de Render puede estar incluida en la aplicación compilada: es un dato público, no una contraseña. No incluir tokens JWT, claves de Supabase, credenciales de base de datos ni contraseñas reales mediante dart-define.
 
-## Metodología
+## Arquitectura
 
-Desarrollo mediante ramas independientes, commits, Pull Requests y revisión entre compañeros antes de fusionar con main.
+```text
+lib/
+├── core/
+│   ├── theme/              # ColorScheme, tema claro y oscuro
+│   ├── network/            # ApiConfig, ApiClient, traducción de errores
+│   ├── errors/             # AppException
+│   └── router/             # Navegación con GoRouter
+├── data/
+│   ├── models/             # Modelos y respuesta paginada
+│   ├── mock/               # Datos simulados para prototipo y tests
+│   └── repositories/       # Contratos e implementaciones REST y mock
+├── state/                  # ChangeNotifier, estados de carga, MultiProvider
+└── ui/
+    ├── atoms/
+    ├── molecules/
+    ├── organisms/
+    ├── templates/
+    └── pages/
+```
 
-## Tarea 02 — Átomos y moléculas
+Flujo: UI → Provider → contrato de repositorio → implementación con Dio → API NestJS en Render → Prisma → Supabase PostgreSQL.
 
-Rama: `tarea-02-atomos`
+La aplicación utiliza un cliente Dio compartido, inyección de dependencias mediante Provider, navegación con GoRouter y archivos de exportación (barrel files). Los repositorios traducen errores HTTP a español y mantienen los widgets independientes del transporte HTTP.
 
-### Objetivo
+## Funcionalidades y roles
 
-Implementar componentes reutilizables mediante Atomic Design, utilizando Material Design 3 y el sistema de diseño del inventario tecnológico establecido en Figma.
+- Categorías: CRUD conectado a la API; protección de categorías con productos relacionados.
+- Productos: implementación REST, consulta de detalle, búsqueda por nombre/SKU/marca, filtros, paginación mediante `data` y `meta`, validación de formularios y mensajes de error. El stock inicial es cero y no se envía en la actualización de productos. CRUD, búsqueda, filtro, consulta de detalle, edición y eliminación verificados desde Chrome contra Render y Supabase. La paginación y los errores HTTP se verificaron mediante pruebas automatizadas locales.
+- ADMIN: administración de tablas maestras y acceso a operaciones de inventario. BODEGUERO: consulta de tablas maestras y operaciones de inventario según permisos del backend.
+- Movimientos: prototipo y pruebas simuladas disponibles; integración de escritura REST pendiente. El modo real bloquea las operaciones simuladas para evitar existencias ficticias y muestra un aviso al solicitar un movimiento desde el detalle de un producto.
+- Autenticación: login provisional contra NestJS en depuración, token temporal en memoria. Login y registro definitivos, almacenamiento seguro, restauración de sesión y gestión global del 401 corresponden a la tarea 07. No utilizar el modo provisional para un APK de producción.
 
-### Componentes implementados
+## Desarrollo por tareas
 
-**Átomos**
+| Tarea | Rama | Estado y alcance |
+| --- | --- | --- |
+| 01 | tarea-01-tema | Tema Material 3; modo claro y oscuro |
+| 02 | tarea-02-atomos | Componentes Atomic Design y galería |
+| 03 | tarea-03-prototipo | Prototipo, formularios, roles y GoRouter |
+| 04 | tarea-04-provider | Provider, repositorios simulados, estados y validaciones |
+| 05 | tarea-05-dio-categorias | Dio, categorías REST, sesión provisional y evidencia en producción |
+| 06 | tarea-06-productos | Productos REST, paginación, correcciones de interfaz y navegación; 85 pruebas aprobadas y CRUD real verificado. |
+| 07 | Por desarrollar | Autenticación y roles definitivos |
+| 08 | Por desarrollar | Movimientos transaccionales reales |
+| 09 | Por desarrollar | Pruebas finales, nombre, icono y APK Release |
 
-- AppButton: botones filled, tonal, outlined y text.
-- AppTextField: campos de texto con validación y mensajes de error.
-- StatusBadge: indicadores de disponibilidad y movimientos.
-- AppFilterChip: filtros seleccionables.
+Cada tarea se desarrolla en su rama con commits descriptivos, pruebas, evidencias y Pull Request hacia `main`. Antes del commit de cierre se actualiza este README con las funcionalidades implementadas, el estado de las tareas, los resultados de pruebas realmente ejecutadas, las rutas de evidencias, instrucciones de ejecución vigentes y los pendientes conocidos. El historial de las ramas anteriores conserva su documentación original.
 
-**Moléculas**
+## Pruebas y evidencias
 
-- SearchField: campo de búsqueda.
-- FilterChipsRow: conjunto horizontal de filtros.
-- AppSnackBar: notificaciones de éxito, error e información.
+Ejecutar las pruebas sin proporcionar la URL de producción, para que las pruebas de prototipo usen sus datos simulados y las pruebas HTTP utilicen servidores locales controlados:
 
-### Galería de componentes
+```powershell
+flutter analyze
+flutter test
+flutter test test/data/repositories/productos_api_repository_test.dart
+```
 
-Se implementó GaleriaPage para visualizar y comprobar los componentes reutilizables en los temas claro y oscuro.
+Resultados registrados durante el desarrollo:
 
-Se separó el widget principal de la aplicación en app.dart, manteniendo main.dart como punto de entrada.
+- Tarea 04: 40 pruebas generales aprobadas; 18 pruebas de Provider y repositorios aprobadas también en la regresión posterior.
+- Tarea 05: 57 pruebas generales aprobadas; análisis estático sin incidencias; auditoría Gitleaks sin hallazgos.
+- Tarea 06: 23 pruebas HTTP locales de productos y Provider aprobadas. Regresión final: **85 de 85 pruebas aprobadas** y `flutter analyze` sin incidencias. Se verificaron manualmente creación, búsqueda por nombre y SKU, filtro por categoría, consulta de detalle, edición de precio y stock mínimo, rechazo de SKU duplicado y eliminación del registro temporal `TEST-T06-001` en la API real. La base de datos conservó los cinco productos originales.
+- Correcciones verificadas: limpieza de búsqueda mediante la X, arrastre horizontal de filtros con el mouse, conservación del contenido durante la carga y navegación CRUD. La acción de movimientos muestra un aviso provisional para no abrir el módulo aún no integrado.
 
-### Validaciones
+Las pruebas HTTP locales no equivalen a una prueba contra la API de producción. Las evidencias manuales se guardan por separado.
 
-- Flutter Analyze: sin observaciones.
-- Flutter Test: 14 pruebas aprobadas.
-- Visualización en Chrome mediante servidor web local.
-- Dimensiones de referencia: 360 × 800 px.
+| Tarea | Evidencias |
+| --- | --- |
+| 01 — Tema | [Capturas](docs/evidencias/testing/tarea-01/visual/) |
+| 02 — Atomic Design | [Capturas](docs/evidencias/testing/tarea-02/visual/) |
+| 03 — Prototipo | [Capturas](docs/evidencias/testing/tarea-03/visual/) |
+| 04 — Provider | [Pruebas](docs/evidencias/testing/tarea-04/provider-test.txt) |
+| 05 — Categorías | [Integración](docs/evidencias/testing/tarea-05/resumen-integracion.md) · [Pruebas](docs/evidencias/testing/tarea-05/flutter-test.txt) · [Seguridad](docs/evidencias/testing/tarea-05/seguridad.md) |
+| 06 — Productos | [Resumen de integración](docs/evidencias/testing/tarea-06/resumen-integracion.md) · [Plan](docs/evidencias/testing/tarea-06/plan-pruebas.md) · [Pruebas de productos](docs/evidencias/testing/tarea-06/productos-api-test.txt) · [Regresión](docs/evidencias/testing/tarea-06/flutter-test.txt) · [Análisis](docs/evidencias/testing/tarea-06/flutter-analyze.txt) · [Capturas](docs/evidencias/testing/tarea-06/visual/) |
 
-### Evidencias
+### Capturas de la aplicación
 
-- [Galería clara — Parte 1](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-claro-01.png)
-- [Galería clara — Parte 2](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-claro-02.png)
-- [Galería oscura — Parte 1](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-oscuro-01.png)
-- [Galería oscura — Parte 2](docs/evidencias/testing/tarea-02/visual/tarea-02-galeria-oscuro-02.png)
+| Prototipo de productos (T03) | Categorías reales (T05) |
+| --- | --- |
+| ![Prototipo en modo oscuro](docs/evidencias/testing/tarea-03/visual/tarea-03-acceso-admin-oscuro.png) | ![Categorías conectadas a Render](docs/evidencias/testing/tarea-05/visual/01-listado-categorias.webp) |
 
-### Aspectos pendientes de revisión
+| Productos reales (T06) | Detalle real (T06) | Validación de SKU duplicado (T06) |
+| --- | --- | --- |
+| ![Listado de productos desde Render](docs/evidencias/testing/tarea-06/visual/01-listado-productos-reales.webp) | ![Detalle del producto de prueba](docs/evidencias/testing/tarea-06/visual/09-detalle-producto.webp) | ![Validación del código duplicado](docs/evidencias/testing/tarea-06/visual/17-validacion-sku-duplicado.webp) |
 
-- Correspondencia visual exacta de los componentes con Figma.
-- Comprobación del renderizado efectivo de la tipografía Roboto.
-- Revisión y aprobación mediante Pull Request.
+Las capturas de integración de T06 corresponden a Chrome en modo oscuro. La evidencia de la incidencia de navegación y su corrección se documenta en el resumen de integración.
 
-### Siguiente etapa
+## Compilación del APK (tarea 09)
 
-Implementación de organismos, plantillas, modelos, datos simulados, pantallas del inventario y navegación mediante GoRouter.
+Una vez terminadas y verificadas las tareas 07 y 08, configurar la firma Android de release sin almacenar claves privadas en Git, verificar el nombre e icono propios y compilar:
 
-## Tarea 03 – Prototipo y navegación
+```powershell
+flutter build apk --release --dart-define-from-file=config/api.json
+```
 
-### Objetivo
+El archivo se genera en `build/app/outputs/flutter-apk/app-release.apk`. Al instalarlo en el teléfono, la URL de Render queda incorporada como configuración de compilación y el usuario no debe escribirla. Se necesita Internet y un usuario válido de la API.
 
-Implementar el prototipo navegable del sistema de Inventario Tecnológico, utilizando los componentes reutilizables de Atomic Design y los diseños de referencia de Figma.
+Publicar el APK comprobado como un Release de GitHub, no como un archivo del repositorio. El enlace del Release se añadirá cuando se haya generado y verificado el APK definitivo. **Aún no existe un APK final validado; la autenticación provisional solo funciona en depuración.**
 
-### Funcionalidades implementadas
+## Seguridad
 
-- Inicio de sesión y registro simulados.
-- Navegación mediante GoRouter.
-- Diferenciación de interfaces para ADMIN y BODEGUERO.
-- Listado, búsqueda y filtrado de productos.
-- Detalle y formularios de productos.
-- Listado y formularios de categorías.
-- Historial y formulario de movimientos de inventario.
-- Validación de cantidades y disponibilidad de stock.
-- Perfil de usuario y confirmación de cierre de sesión.
-- Datos simulados mediante MockData.
-- Organización de importaciones mediante Barrel Files.
-- Compatibilidad con tema claro y oscuro.
-
-### Seguridad
-
-La configuración local de demostración se mantiene fuera del repositorio mediante `.gitignore`. No se deben almacenar contraseñas reales, tokens de autenticación ni credenciales privadas en el código fuente.
-
-La autenticación definitiva y la comunicación segura con la API se implementarán posteriormente mediante NestJS y Dio.
-
-### Validaciones técnicas
-
-- Dart Format: 53 archivos.
-- Flutter Analyze: sin incidencias.
-- Flutter Test: 17 pruebas aprobadas.
-- Prototipo: 14 de las 29 vistas de referencia de Figma.
-
-### Pendientes
-
-- Gestión de estado mediante Provider y MultiProvider.
-- Repositorios y operaciones simuladas.
-- Estados de carga, error y contenido vacío.
-- Completar los diálogos de confirmación pendientes.
-- Verificación integral de navegación, permisos y correspondencia visual con Figma.
-- Integración con la API REST.
-
-### Evidencias
-
-Las evidencias visuales se encuentran en el directorio `docs/evidencias/`.
-
-Los cambios se gestionan mediante ramas independientes y Pull Requests sujetos a revisión y aprobación.
-
-
-## Tarea 04 – Gestión de estado y repositorios simulados
-
-Rama: `tarea-04-provider`
-
-### Objetivo
-
-Implementar la gestión centralizada del estado del inventario tecnológico mediante Provider y MultiProvider, utilizando repositorios simulados como preparación para la integración con la API REST.
-
-### Tecnologías incorporadas
-
-- Provider.
-- MultiProvider.
-- ChangeNotifier.
-- GoRouter.
-- Repositorios simulados.
-- Programación asíncrona mediante Future y async/await.
-
-### Gestión de estado
-
-- AppProviders: configuración centralizada de dependencias.
-- CargaNotifier: administración de estados de carga y errores.
-- CategoriasProvider: gestión de categorías.
-- ProductosProvider: gestión de productos y existencias.
-- MovimientosProvider: gestión del historial y sincronización del stock.
-
-### Capa de datos
-
-- InventarioStore: almacenamiento temporal compartido.
-- CategoriasRepository: operaciones CRUD de categorías.
-- ProductosRepository: operaciones CRUD de productos.
-- MovimientosRepository: registro de entradas y salidas.
-- SimulatedNetwork: simulación de latencia y errores de conexión.
-- AppException: manejo centralizado de excepciones.
-
-### Funcionalidades implementadas
-
-- Creación, consulta, actualización y eliminación de categorías.
-- Creación, consulta, actualización y eliminación de productos.
-- Registro de entradas y salidas de inventario.
-- Actualización automática de existencias.
-- Validación de stock insuficiente.
-- Prevención de categorías y códigos duplicados.
-- Protección de categorías con productos asociados.
-- Protección de productos con movimientos asociados.
-- Búsqueda y filtrado de productos y movimientos.
-- Estados de carga, error y contenido vacío.
-- Diálogos de confirmación.
-- Notificaciones de éxito y error.
-- Restricciones de navegación según el rol del usuario.
-
-### Permisos
-
-ADMIN:
-
-- Administrar productos y categorías.
-- Consultar existencias.
-- Registrar entradas y salidas.
-- Consultar el historial de movimientos.
-
-BODEGUERO:
-
-- Consultar productos y categorías.
-- Consultar existencias.
-- Registrar entradas y salidas.
-- Consultar el historial de movimientos.
-- Acceso restringido a la creación, edición y eliminación de productos y categorías.
-
-### Configuración local
-
-Instalar las dependencias:
-
-    flutter pub get
-
-Crear el archivo local:
-
-    config/local/demo.json
-
-Estructura de configuración:
-
-    {
-      "DEMO_PASSWORD": ""
-    }
-
-Cada integrante debe configurar una contraseña temporal de demostración de al menos ocho caracteres.
-
-Usuarios simulados:
-
-- ADMIN: admin@inventarios.com
-- BODEGUERO: bodeguero@inventarios.com
-
-Ejecutar la aplicación web:
-
-    flutter run -d web-server --web-hostname=127.0.0.1 --web-port=8080 --dart-define-from-file=config/local/demo.json
-
-Abrir en el navegador:
-
-    http://127.0.0.1:8080
-
-### Seguridad
-
-- La configuración local está excluida mediante .gitignore.
-- No se deben publicar credenciales reales ni tokens.
-- Las pruebas automatizadas no requieren contraseñas.
-- La navegación restringe las operaciones según el rol.
-- La autenticación actual es exclusivamente simulada.
-- La sesión y los datos permanecen en memoria durante la ejecución.
-- Al recargar la aplicación se pierde la sesión simulada.
-- Los valores proporcionados mediante dart-define pueden quedar incorporados en la aplicación compilada y no deben utilizarse para almacenar secretos reales.
-
-La autorización definitiva deberá ser validada por el backend NestJS.
-
-### Validaciones técnicas
-
-- Flutter Analyze: sin observaciones.
-- Flutter Test: 40 pruebas automatizadas aprobadas.
-- 17 pruebas de las etapas anteriores.
-- 18 pruebas de proveedores y repositorios.
-- 5 pruebas de permisos de navegación.
-
-### Siguientes etapas
-
-- Integración con la API REST mediante Dio.
-- Sustitución de los repositorios simulados.
-- Autenticación real mediante el backend.
-- Gestión segura de tokens y persistencia de sesión.
-- Manejo de respuestas y errores HTTP.
-- Conexión con el backend desplegado en Render.
-- Revisión de correspondencia visual con Figma.
-- Validación integral de la aplicación.
-
-### Metodología de trabajo
-
-Los cambios se desarrollan mediante ramas independientes, commits descriptivos y Pull Requests.
-
-La integración con main requiere revisión y aprobación del compañero de equipo.
+- HTTPS para producción. HTTP únicamente en pruebas locales.
+- El cliente HTTP agrega la autorización desde la sesión y no guarda el JWT dentro del código.
+- Los archivos de configuración privada, llaves y firmas Android están excluidos por .gitignore.
+- Los valores de `config/api.json` son públicos y se pueden versionar, pero nunca deben contener secretos.
+- Las autorizaciones y reglas de stock se verifican también en NestJS.
+- Auditar con Gitleaks y revisar las capturas antes de publicar cada rama. La revisión preliminar de archivos versionados y preparados para el commit de T06 mediante patrones de posibles secretos no devolvió coincidencias; no sustituye una auditoría completa del historial.

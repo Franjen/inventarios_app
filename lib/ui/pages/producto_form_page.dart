@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
 import '../../data/models/models.dart';
+import '../../state/state.dart';
 
 import '../atoms/atoms.dart';
 
@@ -62,7 +64,7 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
     );
 
     _stockMinimoController = TextEditingController(
-      text: producto?.stockMinimo.toString() ?? '',
+      text: producto?.stockMinimo.toString() ?? '5',
     );
 
     _categoriaId = producto?.categoriaId;
@@ -87,6 +89,10 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
       return 'Ingrese el código';
     }
 
+    if (codigo.length > 30) {
+      return 'Máximo 30 caracteres';
+    }
+
     final duplicado = widget.productos.any(
       (producto) =>
           producto.codigo.toUpperCase() == codigo &&
@@ -105,6 +111,9 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
       return 'Ingrese el nombre';
     }
 
+    if (valor.trim().length > 120) {
+      return 'Máximo 120 caracteres';
+    }
     return null;
   }
 
@@ -115,13 +124,18 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
       return 'Ingrese un precio mayor a cero';
     }
 
+    final texto = (valor ?? '').trim().replaceAll(',', '.');
+    if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(texto) ||
+        precio > 9999999999.99) {
+      return 'Ingrese un precio con máximo dos decimales';
+    }
     return null;
   }
 
   String? _validarStockMinimo(String? valor) {
     final stock = int.tryParse((valor ?? '').trim());
 
-    if (stock == null || stock < 0) {
+    if (stock == null || stock < 0 || stock > 2147483647) {
       return 'Ingrese un número entero válido';
     }
 
@@ -135,13 +149,16 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
     }
 
     final producto = Producto(
-      id: widget.producto?.id ?? 'p${DateTime.now().microsecondsSinceEpoch}',
+      id: widget.producto?.id ?? '',
 
       codigo: _codigoController.text.trim().toUpperCase(),
 
       nombre: _nombreController.text.trim(),
 
       descripcion: _descripcionController.text.trim(),
+
+      marca: widget.producto?.marca,
+      activo: widget.producto?.activo ?? true,
 
       precio: double.parse(_precioController.text.trim().replaceAll(',', '.')),
 
@@ -159,6 +176,7 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final guardando = context.watch<ProductosProvider?>()?.cargando ?? false;
 
     return Scaffold(
       backgroundColor: colors.surface,
@@ -194,6 +212,9 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
               AppTextField(
                 label: 'Descripción',
                 controller: _descripcionController,
+                validator: (valor) => (valor?.trim().length ?? 0) > 255
+                    ? 'Máximo 255 caracteres'
+                    : null,
               ),
 
               const SizedBox(height: Spacing.md),
@@ -221,7 +242,10 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
 
               // Selector de categorías del inventario.
               DropdownButtonFormField<String>(
-                initialValue: _categoriaId,
+                initialValue:
+                    widget.categorias.any((item) => item.id == _categoriaId)
+                    ? _categoriaId
+                    : null,
                 isExpanded: true,
                 decoration: const InputDecoration(labelText: 'Categoría'),
                 items: widget.categorias.map((categoria) {
@@ -236,7 +260,8 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
                   });
                 },
                 validator: (valor) {
-                  if (valor == null) {
+                  if (valor == null ||
+                      !widget.categorias.any((item) => item.id == valor)) {
                     return 'Seleccione una categoría';
                   }
 
@@ -258,7 +283,10 @@ class _ProductoFormPageState extends State<ProductoFormPage> {
 
                   const SizedBox(width: Spacing.sm),
 
-                  AppButton(label: 'Guardar', onPressed: _guardar),
+                  AppButton(
+                    label: guardando ? 'Guardando...' : 'Guardar',
+                    onPressed: guardando ? null : _guardar,
+                  ),
                 ],
               ),
             ],
