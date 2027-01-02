@@ -14,19 +14,32 @@ import '../../ui/templates/templates.dart';
 class AppRouter {
   AppRouter._();
 
-  static GoRouter crear() {
-    Usuario? usuarioActual;
-
+  static GoRouter crear(SesionProvider sesion) {
     // Navegador principal para pantallas sin barra inferior.
     final rootNavigatorKey = GlobalKey<NavigatorState>();
 
     return GoRouter(
       navigatorKey: rootNavigatorKey,
       initialLocation: '/login',
+      refreshListenable: sesion,
 
-      // Protección temporal de las rutas del inventario.
+      // Protege todas las rutas mientras se verifica la sesión y el rol real.
       redirect: (context, state) {
         final ruta = state.uri.path;
+        final verificando = switch (sesion.estado) {
+          EstadoSesion.restaurando ||
+          EstadoSesion.cerrando ||
+          EstadoSesion.errorRestauracion ||
+          EstadoSesion.errorCierre => true,
+          _ => false,
+        };
+        if (verificando) return ruta == '/sesion' ? null : '/sesion';
+        if (ruta == '/sesion') {
+          return sesion.autenticada ? '/productos' : '/login';
+        }
+        if (sesion.autenticada && (ruta == '/login' || ruta == '/registro')) {
+          return '/productos';
+        }
 
         final requiereSesion = [
           '/productos',
@@ -35,7 +48,7 @@ class AppRouter {
           '/perfil',
         ].any((prefijo) => ruta == prefijo || ruta.startsWith('$prefijo/'));
 
-        if (requiereSesion && usuarioActual == null) {
+        if (requiereSesion && !sesion.autenticada) {
           return '/login';
         }
 
@@ -44,11 +57,16 @@ class AppRouter {
 
       routes: [
         GoRoute(
+          path: '/sesion',
+          builder: (context, state) => const SesionPage(),
+        ),
+        GoRoute(
           path: '/login',
           builder: (context, state) => LoginPage(
+            mensaje: sesion.mensaje,
             onLogin: (usuario) {
-              usuarioActual = usuario;
-              context.go('/productos');
+              // El callback simulado no puede iniciar una sesión real.
+              sesion.iniciarSimulada(usuario);
             },
             onRegistro: () => context.go('/registro'),
           ),
@@ -56,11 +74,9 @@ class AppRouter {
 
         GoRoute(
           path: '/registro',
-          redirect: (_, _) => ApiConfig.modoReal ? '/login' : null,
           builder: (context, state) => RegistroPage(
             onRegistro: (usuario) {
-              usuarioActual = usuario;
-              context.go('/productos');
+              sesion.iniciarSimulada(usuario);
             },
             onLogin: () => context.go('/login'),
           ),
@@ -79,8 +95,10 @@ class AppRouter {
                 GoRoute(
                   path: '/productos',
                   builder: (context, state) {
+                    final usuario = sesion.usuario;
+                    if (usuario == null) return const SizedBox.shrink();
                     return ProductosPage(
-                      usuario: usuarioActual!,
+                      usuario: usuario,
 
                       onDetalle: (producto) async {
                         final provider = context.read<ProductosProvider>();
@@ -115,7 +133,7 @@ class AppRouter {
 
                       // Solo el administrador puede crear productos.
                       redirect: (context, state) {
-                        if (usuarioActual?.esAdmin != true) {
+                        if (sesion.usuario?.esAdmin != true) {
                           return '/productos';
                         }
 
@@ -141,7 +159,7 @@ class AppRouter {
 
                           onGuardar: (producto) async {
                             // Comprueba los permisos del administrador.
-                            if (usuarioActual?.esAdmin != true) {
+                            if (sesion.usuario?.esAdmin != true) {
                               return;
                             }
 
@@ -163,7 +181,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -205,7 +223,7 @@ class AppRouter {
 
                       // Comprueba el rol y la existencia del producto.
                       redirect: (context, state) {
-                        if (usuarioActual?.esAdmin != true) {
+                        if (sesion.usuario?.esAdmin != true) {
                           return '/productos';
                         }
 
@@ -253,7 +271,7 @@ class AppRouter {
                           },
 
                           onGuardar: (productoEditado) async {
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -269,7 +287,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -342,13 +360,15 @@ class AppRouter {
                           producto.categoriaId,
                         );
 
+                        final usuario = sesion.usuario;
+                        if (usuario == null) return const SizedBox.shrink();
                         return ProductoDetallePage(
                           producto: producto,
                           categoria:
                               categoria?.nombre ??
                               producto.categoriaNombre ??
                               'Sin categoría',
-                          usuario: usuarioActual!,
+                          usuario: usuario,
 
                           onRegresar: () {
                             if (context.canPop()) {
@@ -359,13 +379,13 @@ class AppRouter {
                           },
 
                           onEditar: () {
-                            if (usuarioActual?.esAdmin == true) {
+                            if (sesion.usuario?.esAdmin == true) {
                               context.push('/productos/${producto.id}/editar');
                             }
                           },
 
                           onEliminar: () async {
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -382,7 +402,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -447,8 +467,10 @@ class AppRouter {
                   path: '/categorias',
 
                   builder: (context, state) {
+                    final usuario = sesion.usuario;
+                    if (usuario == null) return const SizedBox.shrink();
                     return CategoriasPage(
-                      usuario: usuarioActual!,
+                      usuario: usuario,
 
                       onCrear: () {
                         context.push('/categorias/nueva');
@@ -460,7 +482,7 @@ class AppRouter {
 
                       onEliminar: (categoria) async {
                         // Verifica los permisos del administrador.
-                        if (usuarioActual?.esAdmin != true) {
+                        if (sesion.usuario?.esAdmin != true) {
                           return;
                         }
 
@@ -483,7 +505,7 @@ class AppRouter {
                           return;
                         }
 
-                        if (usuarioActual?.esAdmin != true ||
+                        if (sesion.usuario?.esAdmin != true ||
                             provider.cargando) {
                           return;
                         }
@@ -521,7 +543,7 @@ class AppRouter {
                       parentNavigatorKey: rootNavigatorKey,
 
                       redirect: (context, state) {
-                        return usuarioActual?.esAdmin == true
+                        return sesion.usuario?.esAdmin == true
                             ? null
                             : '/categorias';
                       },
@@ -542,7 +564,7 @@ class AppRouter {
 
                           onGuardar: (categoria) async {
                             // Verifica los permisos del administrador.
-                            if (usuarioActual?.esAdmin != true) {
+                            if (sesion.usuario?.esAdmin != true) {
                               return;
                             }
 
@@ -564,7 +586,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -601,7 +623,7 @@ class AppRouter {
                       parentNavigatorKey: rootNavigatorKey,
 
                       redirect: (context, state) {
-                        if (usuarioActual?.esAdmin != true) {
+                        if (sesion.usuario?.esAdmin != true) {
                           return '/categorias';
                         }
 
@@ -647,7 +669,7 @@ class AppRouter {
                           },
 
                           onGuardar: (categoriaEditada) async {
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -663,7 +685,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual?.esAdmin != true ||
+                            if (sesion.usuario?.esAdmin != true ||
                                 provider.cargando) {
                               return;
                             }
@@ -752,7 +774,7 @@ class AppRouter {
 
                           onRegistrar: (producto, tipo, cantidad, motivo) async {
                             // Comprueba que exista una sesión activa.
-                            if (usuarioActual == null) {
+                            if (!sesion.autenticada) {
                               return;
                             }
 
@@ -779,7 +801,7 @@ class AppRouter {
                               return;
                             }
 
-                            if (usuarioActual == null ||
+                            if (!sesion.autenticada ||
                                 provider.cargando ||
                                 productosProvider.cargando) {
                               return;
@@ -825,15 +847,13 @@ class AppRouter {
                 GoRoute(
                   path: '/perfil',
                   builder: (context, state) {
+                    final usuario = sesion.usuario;
+                    if (usuario == null) return const SizedBox.shrink();
                     return PerfilPage(
-                      usuario: usuarioActual!,
+                      usuario: usuario,
                       onCerrarSesion: () {
-                        // Elimina la sesión simulada de la memoria.
-                        usuarioActual = null;
-                        ApiConfig.borrarTokenTemporal();
-
-                        // Regresa a la pantalla de acceso.
-                        context.go('/login');
+                        // El proveedor borra el token y el router protege las rutas.
+                        sesion.cerrar();
                       },
                     );
                   },

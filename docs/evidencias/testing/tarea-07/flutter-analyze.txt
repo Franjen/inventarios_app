@@ -1,0 +1,5 @@
+Extracto del resultado real enviado por el estudiante (ejecución final conjunta).
+PS D:\AplicacionesMoviles\Proyectos\inventarios_app> dart format lib/state/app_providers.dart; flutter analyze; flutter test
+Formatted 1 file (0 changed) in 0.02 seconds.
+Analyzing inventarios_app...
+No issues found! (ran in 2.9s)

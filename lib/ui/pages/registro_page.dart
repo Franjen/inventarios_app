@@ -1,6 +1,11 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
+import '../../core/errors/app_exception.dart';
+import '../../state/state.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
 
@@ -31,6 +36,7 @@ class _RegistroPageState extends State<RegistroPage> {
   final _passwordController = TextEditingController();
 
   bool _ocultarPassword = true;
+  bool _registrando = false;
 
   @override
   void dispose() {
@@ -52,6 +58,7 @@ class _RegistroPageState extends State<RegistroPage> {
       return 'Ingresa un nombre válido';
     }
 
+    if (nombre.length > 120) return 'Máximo 120 caracteres';
     return null;
   }
 
@@ -67,6 +74,7 @@ class _RegistroPageState extends State<RegistroPage> {
       return 'Ingresa un correo válido';
     }
 
+    if (correo.length > 254) return 'Máximo 254 caracteres';
     return null;
   }
 
@@ -80,14 +88,46 @@ class _RegistroPageState extends State<RegistroPage> {
       return 'Debe contener al menos 8 caracteres';
     }
 
+    if (utf8.encode(value).length > 72) return 'Máximo 72 bytes';
     return null;
   }
 
-  /// Registro simulado para el prototipo.
-  void _registrar() {
-    if (!_formKey.currentState!.validate()) {
+  /// Registra en la API y vuelve al acceso; el registro no devuelve un JWT.
+  Future<void> _registrar() async {
+    if (_registrando || !_formKey.currentState!.validate()) {
       return;
     }
+    if (context.read<SesionProvider>().modoReal) {
+      setState(() => _registrando = true);
+      try {
+        await context.read<SesionProvider>().registrar(
+          nombre: _nombreController.text.trim(),
+          email: _correoController.text.trim(),
+          password: _passwordController.text,
+        );
+        if (!mounted) return;
+        _passwordController.clear();
+        AppSnackBar.show(
+          context,
+          message: 'Cuenta creada. Inicia sesión para continuar.',
+          type: AppSnackBarType.success,
+        );
+        widget.onLogin();
+      } on AppException catch (error) {
+        if (mounted) {
+          AppSnackBar.show(
+            context,
+            message: error.mensaje,
+            type: AppSnackBarType.error,
+          );
+        }
+      } finally {
+        if (mounted) setState(() => _registrando = false);
+      }
+      return;
+    }
+
+    // Conserva el prototipo simulado para las pruebas existentes.
 
     final correo = _correoController.text.trim().toLowerCase();
 
@@ -216,14 +256,16 @@ class _RegistroPageState extends State<RegistroPage> {
                             ),
                             const SizedBox(height: Spacing.lg),
                             AppButton(
-                              label: 'Registrarme',
-                              onPressed: _registrar,
+                              label: _registrando
+                                  ? 'Registrando...'
+                                  : 'Registrarme',
+                              onPressed: _registrando ? null : _registrar,
                             ),
                             const SizedBox(height: Spacing.lg),
                             AppButton(
                               label: 'Ya tengo cuenta',
                               style: AppButtonStyle.text,
-                              onPressed: widget.onLogin,
+                              onPressed: _registrando ? null : widget.onLogin,
                             ),
                           ],
                         ),

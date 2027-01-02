@@ -4,7 +4,13 @@ import 'carga_notifier.dart';
 
 /// Administra productos, búsqueda, filtros y paginación mediante un contrato.
 class ProductosProvider extends CargaNotifier {
-  ProductosProvider(this._repository, {this.limite = 10});
+  ProductosProvider(
+    this._repository, {
+    this.limite = 10,
+    this.generacionSesion = 0,
+  });
+
+  final int generacionSesion;
 
   final ProductosRepository _repository;
   final int limite;

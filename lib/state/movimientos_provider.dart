@@ -5,7 +5,13 @@ import 'productos_provider.dart';
 
 /// Administra el historial de entradas y salidas.
 class MovimientosProvider extends CargaNotifier {
-  MovimientosProvider(this._repository, this._productosProvider);
+  MovimientosProvider(
+    this._repository,
+    this._productosProvider, {
+    this.generacionSesion = 0,
+  });
+
+  final int generacionSesion;
 
   final MovimientosRepository _repository;
   final ProductosProvider _productosProvider;

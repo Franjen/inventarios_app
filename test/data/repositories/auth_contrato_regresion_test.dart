@@ -11,7 +11,7 @@ import 'package:inventarios_app/data/repositories/repositories.dart';
 void main() {
   late HttpServer servidor;
   late Dio dio;
-  late SesionTemporalRepository repositorio;
+  late AuthApiRepository repositorio;
   late int estado;
   late Map<String, dynamic> respuesta;
   late String ruta;
@@ -19,8 +19,6 @@ void main() {
   late Map<String, dynamic> cuerpo;
 
   setUp(() async {
-    ApiConfig.borrarTokenTemporal();
-
     estado = 200;
     // Valores completamente ficticios: no permiten acceder a ningún servicio.
     respuesta = {
@@ -49,33 +47,34 @@ void main() {
 
     dio = ApiClient.crear(
       urlBase: 'http://127.0.0.1:${servidor.port}',
-      obtenerToken: () => ApiConfig.tokenTemporal,
+      obtenerToken: () => null,
     );
 
-    repositorio = SesionTemporalRepository(dio);
+    repositorio = AuthApiRepository(dio);
   });
 
   tearDown(() async {
-    ApiConfig.borrarTokenTemporal();
     dio.close(force: true);
     await servidor.close(force: true);
   });
 
-  test('Obtiene el rol real y conserva el token solo en memoria', () async {
-    final usuario = await repositorio.iniciar(
-      email: ' USUARIO@EXAMPLE.INVALID ',
-      password: 'solo-pruebas',
-    );
-    expect(usuario.esAdmin, isTrue);
-    expect(usuario.id, '7');
-    expect(metodo, 'POST');
-    expect(ruta, '/auth/login');
-    expect(cuerpo['email'], 'usuario@example.invalid');
-    expect(ApiConfig.tokenTemporal, 'respuesta-ficticia');
-  });
+  test(
+    'Regresión: obtiene el rol ADMIN y el token devuelto por la API',
+    () async {
+      final sesion = await repositorio.iniciar(
+        email: ' USUARIO@EXAMPLE.INVALID ',
+        password: 'solo-pruebas',
+      );
+      expect(sesion.usuario.esAdmin, isTrue);
+      expect(sesion.usuario.id, '7');
+      expect(metodo, 'POST');
+      expect(ruta, '/auth/login');
+      expect(cuerpo['email'], 'usuario@example.invalid');
+      expect(sesion.token, 'respuesta-ficticia');
+    },
+  );
 
-  test('No conserva el token si el inicio de sesion falla', () async {
-    ApiConfig.guardarTokenTemporal('valor-sintetico-anterior');
+  test('Regresión: rechaza un inicio de sesión incorrecto', () async {
     estado = 401;
     respuesta = {'message': 'Credenciales incorrectas'};
     await expectLater(
@@ -85,10 +84,9 @@ void main() {
       ),
       throwsA(isA<AppException>().having((e) => e.codigo, 'codigo', 401)),
     );
-    expect(ApiConfig.tokenTemporal, isNull);
   });
 
-  test('Rechaza un rol desconocido sin almacenar el token', () async {
+  test('Regresión: rechaza un rol desconocido', () async {
     (respuesta['usuario'] as Map<String, dynamic>)['rol'] = 'DESCONOCIDO';
     await expectLater(
       repositorio.iniciar(
@@ -97,6 +95,5 @@ void main() {
       ),
       throwsA(isA<AppException>()),
     );
-    expect(ApiConfig.tokenTemporal, isNull);
   });
 }

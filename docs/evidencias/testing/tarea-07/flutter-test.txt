@@ -1,0 +1,3 @@
+Extracto del resultado real enviado por el estudiante (ejecución final conjunta).
+PS D:\AplicacionesMoviles\Proyectos\inventarios_app> dart format lib/state/app_providers.dart; flutter analyze; flutter test
+00:14 +111: All tests passed!

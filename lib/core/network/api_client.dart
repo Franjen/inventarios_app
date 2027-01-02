@@ -9,6 +9,7 @@ class ApiClient {
   static Dio crear({
     required String urlBase,
     required FutureOr<String?> Function() obtenerToken,
+    void Function(String token)? alExpirarSesion,
   }) {
     final origen = Uri.parse(urlBase);
 
@@ -38,7 +39,13 @@ class ApiClient {
       InterceptorsWrapper(
         onRequest: (options, handler) async {
           try {
-            if (options.uri.origin == origen.origin) {
+            // Nunca reenvía credenciales a otro origen ni a login o registro.
+            options.headers.removeWhere(
+              (clave, _) => clave.toLowerCase() == 'authorization',
+            );
+            if (options.uri.origin == origen.origin &&
+                options.uri.path != '/auth/login' &&
+                options.uri.path != '/auth/register') {
               final token = await obtenerToken();
 
               if (token != null && token.isNotEmpty) {
@@ -50,6 +57,20 @@ class ApiClient {
           } catch (error) {
             handler.reject(DioException(requestOptions: options, error: error));
           }
+        },
+        onError: (error, handler) {
+          // Un 401 de credenciales incorrectas no invalida otra sesión.
+          final solicitud = error.requestOptions;
+          final autorizacion = solicitud.headers['Authorization'];
+          if (error.response?.statusCode == 401 &&
+              solicitud.uri.origin == origen.origin &&
+              solicitud.uri.path != '/auth/login' &&
+              solicitud.uri.path != '/auth/register' &&
+              autorizacion is String &&
+              autorizacion.startsWith('Bearer ')) {
+            alExpirarSesion?.call(autorizacion.substring(7));
+          }
+          handler.next(error);
         },
       ),
     );
