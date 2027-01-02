@@ -82,8 +82,24 @@ class AppRouter {
                     return ProductosPage(
                       usuario: usuarioActual!,
 
-                      onDetalle: (producto) {
-                        context.push('/productos/${producto.id}');
+                      onDetalle: (producto) async {
+                        final provider = context.read<ProductosProvider>();
+                        final detalle = await provider.consultarDetalle(
+                          producto.id,
+                        );
+                        if (!context.mounted) return;
+                        if (detalle != null) {
+                          context.push('/productos/${detalle.id}');
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                provider.mensajeError ??
+                                    'No se pudo consultar el producto',
+                              ),
+                            ),
+                          );
+                        }
                       },
 
                       onCrear: () {
@@ -171,7 +187,12 @@ class AppRouter {
                             );
 
                             if (guardado) {
-                              context.go('/productos');
+                              // Cierra únicamente el formulario abierto con push.
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/productos');
+                              }
                             }
                           },
                         );
@@ -273,7 +294,13 @@ class AppRouter {
                             );
 
                             if (actualizado) {
-                              context.go('/productos/$id');
+                              // El detalle que abrió el formulario sigue en la pila.
+                              // Conserva su navegador y muestra los datos del Provider.
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/productos/$id');
+                              }
                             }
                           },
                         );
@@ -317,7 +344,10 @@ class AppRouter {
 
                         return ProductoDetallePage(
                           producto: producto,
-                          categoria: categoria?.nombre ?? 'Sin categoría',
+                          categoria:
+                              categoria?.nombre ??
+                              producto.categoriaNombre ??
+                              'Sin categoría',
                           usuario: usuarioActual!,
 
                           onRegresar: () {
@@ -377,11 +407,27 @@ class AppRouter {
                             );
 
                             if (eliminado) {
-                              context.go('/productos');
+                              // Regresa al listado que permanece en la pila.
+                              if (context.canPop()) {
+                                context.pop();
+                              } else {
+                                context.go('/productos');
+                              }
                             }
                           },
 
                           onRegistrarMovimiento: () {
+                            // Evita navegar a movimientos hasta completar su integración con la API.
+                            if (ApiConfig.modoReal) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Movimientos se habilitará en la siguiente etapa.',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
                             context.push(
                               '/movimientos/nuevo?productoId=${Uri.encodeComponent(producto.id)}',
                             );
@@ -659,6 +705,20 @@ class AppRouter {
                   path: '/movimientos',
 
                   builder: (context, state) {
+                    if (ApiConfig.modoReal) {
+                      return Scaffold(
+                        appBar: AppBar(title: const Text('Movimientos')),
+                        body: const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text(
+                              'La integración de movimientos se completará en la siguiente etapa.',
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
                     return MovimientosPage(
                       onCrear: () {
                         context.push('/movimientos/nuevo');
@@ -671,6 +731,8 @@ class AppRouter {
                       path: 'nuevo',
                       parentNavigatorKey: rootNavigatorKey,
 
+                      redirect: (_, _) =>
+                          ApiConfig.modoReal ? '/movimientos' : null,
                       builder: (context, state) {
                         return MovimientoFormPage(
                           productos: context

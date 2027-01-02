@@ -1,0 +1,21 @@
+EXTRACTOS DE TERMINAL COMPARTIDOS POR EL ESTUDIANTE
+No corresponden a una nueva ejecución en este equipo. Se omiten rutas de depuración y otros datos irrelevantes.
+
+Pruebas HTTP locales de productos:
+00:00 +0: loading D:/AplicacionesMoviles/Proyectos/inventarios_app/test/data/repositories/productos_api_repository_test.dart
+00:00 +23: All tests passed!
+
+Suite general inicial:
+00:15 +80: All tests passed!
+
+Después de la corrección de interacción:
+Analyzing inventarios_app...
+No issues found! (ran in 3.8s)
+00:15 +83: All tests passed!
+
+Después de la corrección de navegación:
+Analyzing inventarios_app...
+No issues found! (ran in 3.5s)
+00:14 +85: All tests passed!
+
+La prueba manual del aviso de movimientos se realizó después de estos resultados. Se requiere una ejecución final de analyze/test para la versión a entregar.

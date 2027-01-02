@@ -39,7 +39,12 @@ class SearchField extends StatelessWidget {
             : IconButton(
                 tooltip: 'Limpiar búsqueda',
                 icon: const Icon(Icons.close),
-                onPressed: onClear,
+                onPressed: () {
+                  // Borra el campo y libera el foco antes de actualizar la lista.
+                  controller?.clear();
+                  FocusScope.of(context).unfocus();
+                  onClear?.call();
+                },
               ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: Spacing.lg,

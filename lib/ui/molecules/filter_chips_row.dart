@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/theme.dart';
@@ -17,20 +19,31 @@ class FilterChipsRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          for (final option in options)
-            Padding(
-              padding: const EdgeInsets.only(right: Spacing.sm),
-              child: AppFilterChip(
-                label: option,
-                selected: option == selected,
-                onSelected: (_) => onSelected(option),
+    // Flutter Web no incluye el mouse en el arrastre de forma predeterminada.
+    // Se conservan los gestos táctiles y se habilita el arrastre en Chrome.
+    final comportamiento = ScrollConfiguration.of(context);
+    return ScrollConfiguration(
+      behavior: comportamiento.copyWith(
+        dragDevices: {
+          ...comportamiento.dragDevices,
+          ui.PointerDeviceKind.mouse,
+        },
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final option in options)
+              Padding(
+                padding: const EdgeInsets.only(right: Spacing.sm),
+                child: AppFilterChip(
+                  label: option,
+                  selected: option == selected,
+                  onSelected: (_) => onSelected(option),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

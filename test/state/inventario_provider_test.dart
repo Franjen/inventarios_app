@@ -23,7 +23,7 @@ void main() {
 
     categorias = CategoriasProvider(CategoriasMockRepository(store, red));
 
-    productos = ProductosProvider(ProductosRepository(store, red));
+    productos = ProductosProvider(ProductosMockRepository(store, red));
 
     movimientos = MovimientosProvider(
       MovimientosRepository(store, red),
