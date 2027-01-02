@@ -11,3 +11,4 @@ export 'categoria_form_page.dart';
 export 'movimientos_page.dart';
 export 'movimiento_form_page.dart';
 export 'perfil_page.dart';
+export 'sesion_page.dart';

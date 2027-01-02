@@ -1,22 +1,29 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/theme/theme.dart';
 import '../../core/errors/app_exception.dart';
-import '../../core/network/network.dart';
 import '../../data/mock/mock_data.dart';
 import '../../data/models/models.dart';
-import '../../data/repositories/repositories.dart';
+import '../../state/state.dart';
 import '../atoms/atoms.dart';
 
 import '../molecules/molecules.dart';
 
 /// Pantalla de acceso al inventario tecnológico.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, required this.onLogin, required this.onRegistro});
+  const LoginPage({
+    super.key,
+    required this.onLogin,
+    required this.onRegistro,
+    this.mensaje,
+  });
 
   final ValueChanged<Usuario> onLogin;
   final VoidCallback onRegistro;
+  final String? mensaje;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -49,6 +56,7 @@ class _LoginPageState extends State<LoginPage> {
       return 'Ingresa un correo válido';
     }
 
+    if (correo.length > 254) return 'Máximo 254 caracteres';
     return null;
   }
 
@@ -61,6 +69,7 @@ class _LoginPageState extends State<LoginPage> {
       return 'Debe contener al menos 8 caracteres';
     }
 
+    if (utf8.encode(value).length > 72) return 'Máximo 72 bytes';
     return null;
   }
 
@@ -71,22 +80,18 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    if (ApiConfig.modoReal) {
+    if (context.read<SesionProvider>().modoReal) {
       setState(() => _iniciando = true);
 
       try {
-        final usuario = await context.read<SesionTemporalRepository>().iniciar(
+        await context.read<SesionProvider>().iniciar(
           email: _correoController.text.trim(),
           password: _passwordController.text,
         );
 
-        if (!mounted) {
-          ApiConfig.borrarTokenTemporal();
-          return;
-        }
-
+        if (!mounted) return;
         _passwordController.clear();
-        widget.onLogin(usuario);
+        // El router reacciona al estado autenticado y abre Productos.
       } on AppException catch (error) {
         if (mounted) {
           AppSnackBar.show(
@@ -195,6 +200,15 @@ class _LoginPageState extends State<LoginPage> {
                                 color: colors.onSurfaceVariant,
                               ),
                             ),
+                            if (widget.mensaje != null) ...[
+                              const SizedBox(height: Spacing.sm),
+                              Text(
+                                widget.mensaje!,
+                                style: text.bodyMedium?.copyWith(
+                                  color: colors.error,
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: Spacing.lg),
                             AppTextField(
                               label: 'Correo',
@@ -246,19 +260,7 @@ class _LoginPageState extends State<LoginPage> {
                             AppButton(
                               label: 'Crear cuenta',
                               style: AppButtonStyle.text,
-                              onPressed: _iniciando
-                                  ? null
-                                  : () {
-                                      if (ApiConfig.modoReal) {
-                                        AppSnackBar.show(
-                                          context,
-                                          message: 'El registro real se incorpora en la tarea 07.',
-                                          type: AppSnackBarType.error,
-                                        );
-                                        return;
-                                      }
-                                      widget.onRegistro();
-                                    },
+                              onPressed: _iniciando ? null : widget.onRegistro,
                             ),
                           ],
                         ),

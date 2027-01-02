@@ -4,7 +4,9 @@ import 'carga_notifier.dart';
 
 /// Administra el estado y las operaciones de categorías.
 class CategoriasProvider extends CargaNotifier {
-  CategoriasProvider(this._repository);
+  CategoriasProvider(this._repository, {this.generacionSesion = 0});
+
+  final int generacionSesion;
 
   final CategoriasRepository _repository;
 

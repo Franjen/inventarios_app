@@ -9,6 +9,7 @@ enum EstadoCarga { inicial, cargando, exitoso, error }
 abstract class CargaNotifier extends ChangeNotifier {
   EstadoCarga _estado = EstadoCarga.inicial;
   String? _mensajeError;
+  bool _descartado = false;
 
   EstadoCarga get estado => _estado;
   String? get mensajeError => _mensajeError;
@@ -19,7 +20,7 @@ abstract class CargaNotifier extends ChangeNotifier {
 
   /// Ejecuta una operación y notifica sus cambios a la interfaz.
   Future<bool> ejecutar(Future<void> Function() operacion) async {
-    if (cargando) return false;
+    if (cargando || _descartado) return false;
 
     _estado = EstadoCarga.cargando;
     _mensajeError = null;
@@ -27,6 +28,7 @@ abstract class CargaNotifier extends ChangeNotifier {
 
     try {
       await operacion();
+      if (_descartado) return false;
 
       _estado = EstadoCarga.exitoso;
       return true;
@@ -41,6 +43,18 @@ abstract class CargaNotifier extends ChangeNotifier {
     } finally {
       notifyListeners();
     }
+  }
+
+  /// Una operación tardía no debe notificar un proveedor ya descartado.
+  @override
+  void notifyListeners() {
+    if (!_descartado) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _descartado = true;
+    super.dispose();
   }
 
   /// Limpia los errores de una operación anterior.
